@@ -49,7 +49,8 @@ namespace Sokoban
 				m_gameContext.camera->GetProjectionMatrix()));
 
 		m_gameContext.renderer->DrawQuad({ 0.0f, 0.0f }, { 1600.0f, 900.0f },
-			Dive::TextureManager::Get().LoadTexture("Assets/Textures/dokev.jpeg"));
+			Dive::TextureManager::Get().LoadTexture(
+				"Assets/Textures/kenney_sokoban-pack/Sample.png"));//"Assets/Textures/dokev.jpeg"));
 
 		m_gameContext.renderer->EndScene();
 	}
@@ -126,7 +127,7 @@ namespace Sokoban
 		}
 		ImGui::End();
 		*/
-        ImVec2 windowSize = { 240.0f, 260.0f };
+        ImVec2 windowSize = { 240.0f, 215.0f };
         ImGui::SetNextWindowSize(windowSize);
         ImGui::SetNextWindowPos(
             {
@@ -168,13 +169,6 @@ namespace Sokoban
             {
 				m_gameContext.changeScene(eSceneType::Editor);
             }
-
-			ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
-			if (ImGui::Button("Score Board", ImVec2(buttonWidth, buttonHeight)))
-			{
-				// 그냥 현재 화면에서 board를 출력??
-				//m_gameContext.changeScene(eSceneType::ScoreBoard);
-			}
 
             ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
             if (ImGui::Button("Quit", ImVec2(buttonWidth, buttonHeight)))

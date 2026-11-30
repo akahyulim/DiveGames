@@ -2,7 +2,6 @@
 #include "Scene.h"
 #include "../Player.h"
 #include "../Stage.h"
-#include "../Graphics/MeshManager.h"
 #include "Graphics/ConstantBuffer.h"
 #include <memory>
 #include <DirectXMath.h>
@@ -23,8 +22,8 @@ namespace Sokoban
 		Wall,
 		Path,
 		Goal,
+		ActivatedGoal,
 		Crate,
-		Player,
 		None,
 		Count
 	};

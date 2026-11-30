@@ -25,7 +25,6 @@ namespace Sokoban
 		Title,
 		Play,
 		Editor,
-		ScoreBoard
 	};
 
 	struct GameContext

@@ -21,29 +21,6 @@ namespace Sokoban
 		m_duration = std::max(0.0f, durationSeconds);
 	}
 
-	/*
-	void Player::StartMove(const DirectX::XMINT2& fromGrid, const DirectX::XMINT2& toGrid, ePlayerDir dir)
-	{
-		m_dir = dir;
-		m_idleGridPos = toGrid;
-
-		if (m_duration <= 0.0f)
-		{
-			m_isMoving = false;
-			m_elapsed = 0.0f;
-			m_animFrame = 0;
-			m_startGridPos = toGrid;
-			m_targetGridPos = toGrid;
-			return;
-		}
-
-		m_startGridPos = fromGrid;
-		m_targetGridPos = toGrid;
-		m_elapsed = 0.0f;
-		m_animFrame = 0;
-		m_isMoving = true;
-	}
-	*/
 	void Player::StartMove(const DirectX::XMINT2& fromGrid, const DirectX::XMINT2& toGrid, ePlayerDir dir)
 	{
 		m_dir = dir;
@@ -66,7 +43,7 @@ namespace Sokoban
 		// 한 칸 이동당 한 프레임(1 또는 2)만 사용하도록 토글
 		m_stepToggle = !m_stepToggle;
 		m_animFrame = m_stepToggle ? 1 : 2;
-
+	
 		m_isMoving = true;
 	}
 
@@ -79,35 +56,6 @@ namespace Sokoban
 		m_startGridPos = gridPos;
 		m_targetGridPos = gridPos;
 	}
-
-	/*
-	void Player::Update(float dt)
-	{
-		if (!m_isMoving)
-		{
-			m_animFrame = 0;
-			return;
-		}
-
-		const float safeDt = std::max(0.0f, dt);
-		m_elapsed += safeDt;
-
-		const float t = (m_duration > 0.0f)
-			? std::clamp(m_elapsed / m_duration, 0.0f, 1.0f)
-			: 1.0f;
-
-		// 이동 구간 [0.0, 1.0]을 3등분해 0 -> 1 -> 2 프레임으로 순환
-		m_animFrame = std::min(FrameCount - 1, static_cast<int>(t * static_cast<float>(FrameCount)));
-
-		if (t >= 1.0f)
-		{
-			m_isMoving = false;
-			m_elapsed = 0.0f;
-			m_animFrame = 0;
-			m_idleGridPos = m_targetGridPos;
-		}
-	}
-	*/
 
 	void Player::Update(float dt)
 	{

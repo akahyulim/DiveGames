@@ -11,7 +11,6 @@
 #include "Scenes/TitleScene.h"
 #include "Scenes/PlayScene.h"
 #include "Scenes/EditorScene.h"
-#include "Scenes/ScoreBoardScene.h"
 
 namespace Sokoban
 {
@@ -168,9 +167,6 @@ namespace Sokoban
 			break;
 		case eSceneType::Editor:
 			m_currentScene = std::make_unique<EditorScene>(context);
-			break;
-		case eSceneType::ScoreBoard:
-			m_currentScene = std::make_unique<ScoreBoardScene>(context);
 			break;
 		default:
 			assert(false && "잘못된 타입 전달!!!");
