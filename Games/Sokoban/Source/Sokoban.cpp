@@ -14,44 +14,85 @@
 
 namespace Sokoban
 {
+	namespace
+	{
+		constexpr uint32_t DEFAULT_WIDTH = 1600;
+		constexpr uint32_t DEFAULT_HEIGHT = 900;
+
+		void ShowFatalMessageBox([[maybe_unused]]HWND hWnd, [[maybe_unused]] const wchar_t* message)
+		{
+#if !defined(_DEBUG)
+			::MessageBox(hWnd, message, L"Fatal Error", MB_ICONERROR | MB_OK);
+#endif
+		}
+	}
+
 	Sokoban::Sokoban() = default;
-	
 	Sokoban::~Sokoban() = default;
 
-	void Sokoban::Setup()
+	bool Sokoban::Setup()
 	{
 		Dive::LogManager::SetFilename("sokoban.log");
 		DV_LOG(Sokoban, info, "Sokoban Application Setup Started");
 
-		m_window = std::make_unique<Dive::Window>(1600, 900, L"SOKOBAN");
+		m_window = std::make_unique<Dive::Window>(DEFAULT_WIDTH, DEFAULT_HEIGHT, L"SOKOBAN");
+		if (!m_window || !m_window->GetWindowHandle())
+		{
+			DV_LOG(Sokoban, err, "Failed to initialize Window.");
+			return false;
+		}
+
 		m_graphics = std::make_unique<Dive::Graphics>(m_window.get());
+		if (!m_graphics || !m_graphics->IsValid())
+		{
+			DV_LOG(Sokoban, err, "Failed to initialize Graphics.");
+			return false;
+		}
+
 		Dive::TextureManager::Get().Initialize(m_graphics.get());
-		m_gui = std::make_unique<Dive::ImGuiManager>(m_graphics.get());
+
+		m_imgui = std::make_unique<Dive::ImGuiManager>(m_graphics.get());
+		m_imgui->AddFontFromFile("bold_18", "Assets/Fonts/NanumBarunGothicBold.ttf", 18);
+		m_imgui->AddFontFromFile("bold_36", "Assets/Fonts/NanumBarunGothicBold.ttf", 36);
+
 		m_renderer = std::make_unique<Dive::Renderer2D>(m_graphics.get());
 		m_input = std::make_unique<Dive::Input>(m_window->GetWindowHandle());
 		m_timer = std::make_unique<Dive::Timer>();
 
+		if (!m_imgui || !m_renderer || !m_input || !m_timer)
+		{
+			DV_LOG(Sokoban, err, "Failed to initialize subsystems.");
+			return false;
+		}
+
+		m_window->GetResizedEvent().AddMember(&Dive::Graphics::ResizeBackbuffer, *m_graphics);
+		m_window->GetResizedEvent().AddMember(&Dive::Renderer2D::OnResize, *m_renderer);
 		m_window->GetWindowEvent().Add([&](const Dive::WindowEventData& data) { OnWindowEvent(data); });
 
 		DV_LOG(Sokoban, info, "Sokoban Application Setup Completed");
+
+		return true;
 	}
 
-	void Sokoban::Start()
+	bool Sokoban::Start()
 	{
-		m_camera.SetPerspective(DirectX::XM_PIDIV4, 1280.0f / 720.0f, 0.1f, 100.0f);
-		m_camera.LookAt({ 0.0f, 30.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f });
+		m_camera.SetOrthographic((float)DEFAULT_WIDTH, (float)DEFAULT_HEIGHT, 0.1f, 100.0f);
+		m_camera.LookAt({ 0.0f, 0.0f, -10.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f });
 
 		GameContext context;
 		context.game = this;
 		context.camera = &m_camera;
 		context.window = m_window.get();
-		context.graphics = m_graphics.get();
 		context.renderer = m_renderer.get();
 		context.input = m_input.get();
+		context.imgui = m_imgui.get();
 		context.changeScene = [this](eSceneType next) { this->ChangeScene(next); };
 
 		m_currentScene = std::make_unique<TitleScene>(context);
-		m_currentScene->Initialize();
+		if (!m_currentScene->Initialize())
+			return false;
+
+		return true;
 	}
 
 	void Sokoban::Stop()
@@ -64,9 +105,9 @@ namespace Sokoban
 			m_currentScene.reset();
 		}
 
-		if (m_gui)
+		if (m_imgui)
 		{
-			m_gui.reset();
+			m_imgui.reset();
 		}
 
 		if (m_input)
@@ -96,13 +137,21 @@ namespace Sokoban
 
 	int Sokoban::Run()
 	{
-		Setup();
-
+		if (!Setup())
 		{
-			// 기존에는 여기에서 Engine객체들의 올바른 초기화를 검사했다.
+			DV_LOG(Sokoban, err, "Aborting Run() due to setup failure.");
+			HWND hWnd = (m_window && m_window->GetWindowHandle()) ? m_window->GetWindowHandle() : nullptr;
+			ShowFatalMessageBox(hWnd, L"초기화 중 치명적인 오류가 발생하였습니다.");
+
+			Stop();
+			return -1;
 		}
 
-		Start();
+		if (!Start())
+		{
+			Stop();
+			return -1;
+		}
 
 		while (!m_window->ShouldClose())
 		{
@@ -113,6 +162,16 @@ namespace Sokoban
 			ProcessSceneChange();
 
 			if (m_currentScene) m_currentScene->Update(m_timer->GetDeltaTime());
+
+			{
+				m_camera.SetOrthographic(
+					(float)m_graphics->GetWidth(),
+					(float)m_graphics->GetHeight(),
+					0.1f, 
+					100.0f
+				);
+			}
+
 			// 현재 Scene마다 각각의 rt를 사용하고 있다.
 			// 이는 하나를 돌려쓰도록 이 곳에서 Begin/End로 감싸야한다.
 			if (m_currentScene) m_currentScene->Render();
@@ -120,11 +179,11 @@ namespace Sokoban
 			m_graphics->ClearBackbuffer();
 			m_graphics->SetBackbuffer();
 
-			m_gui->Begin();
+			m_imgui->Begin();
 			{
 				if (m_currentScene) m_currentScene->RenderUI();
 			}
-			m_gui->End();
+			m_imgui->End();
 
 			m_graphics->SwapBuffers();
 		}
@@ -140,7 +199,6 @@ namespace Sokoban
 		m_isSceneChangeRequested = true;
 	}
 
-	// Scene의 교체를 지연 수행
 	void Sokoban::ProcessSceneChange()
 	{
 		if (!m_isSceneChangeRequested)
@@ -152,9 +210,9 @@ namespace Sokoban
 		context.game = this;
 		context.camera = &m_camera;
 		context.window = m_window.get();
-		context.graphics = m_graphics.get();
 		context.renderer = m_renderer.get();
 		context.input = m_input.get();
+		context.imgui = m_imgui.get();
 		context.changeScene = [this](eSceneType next) { this->ChangeScene(next); };
 
 		switch (m_nextSceneType)
@@ -169,11 +227,19 @@ namespace Sokoban
 			m_currentScene = std::make_unique<EditorScene>(context);
 			break;
 		default:
-			assert(false && "잘못된 타입 전달!!!");
-			break;
+			DV_LOG(Sokoban, err, "Invalid scene type: {}", static_cast<int>(m_nextSceneType));
+			m_nextSceneType = eSceneType::None;
+			m_isSceneChangeRequested = false;
+			return;
 		}
 
-		m_currentScene->Initialize();
+		if (!m_currentScene->Initialize())
+		{
+			DV_LOG(Sokoban, err, "Failed to initialize scene.");
+			m_nextSceneType = eSceneType::None;
+			m_isSceneChangeRequested = false;
+			return;
+		}
 
 		m_nextSceneType = eSceneType::None;
 		m_isSceneChangeRequested = false;
@@ -181,6 +247,6 @@ namespace Sokoban
 
 	void Sokoban::OnWindowEvent(const Dive::WindowEventData& data)
 	{
-		m_gui->HandleWindowMessage(data);
+		m_imgui->HandleWindowMessage(data);
 	}
 }

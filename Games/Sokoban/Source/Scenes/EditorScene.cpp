@@ -20,16 +20,9 @@ namespace Sokoban
 	{
 	}
 
-	void EditorScene::Initialize()
+	bool EditorScene::Initialize()
 	{
-		auto camera = m_gameContext.camera;// ->LookAt({ 0.0f, 0.0f, -30.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f });
-		// 예시: (x, y) 위치에 있는 2D 카메라
-		camera->LookAt(
-			{ 0.0f, 0.0f, -10.0f }, // eye
-			{ 0.0f, 0.0f,   0.0f }, // target
-			{ 0.0f, 1.0f,   0.0f }  // up (+Y가 위쪽)
-		);
-		camera->SetOrthographic(1600, 900, 0.1f, 100.0f);
+		return true;
 	}
 
 	void EditorScene::Cleanup()
@@ -45,49 +38,40 @@ namespace Sokoban
 		if (m_gameContext.renderer == nullptr)
 			return;
 
-		auto graphics = m_gameContext.graphics;
+		auto renderer = m_gameContext.renderer;
 
-		m_gameContext.renderer->BeginScene(
+		renderer->BeginScene(
 			DirectX::XMMatrixTranspose(
 				m_gameContext.camera->GetViewMatrix() *
 				m_gameContext.camera->GetProjectionMatrix()));
 
-		m_gameContext.renderer->DrawRect({ 0.0f, 0.0f }, { 800.0f, 600.0f }, Dive::Color::White);
+		// grid
+		{
+			constexpr float tileSize = 64.0f;
+			constexpr int minX = -10;
+			constexpr int maxX = 10;
+			constexpr int minY = -7;
+			constexpr int maxY = 7;
 
+			const float worldMinX = static_cast<float>(minX) * tileSize;
+			const float worldMaxX = static_cast<float>(maxX) * tileSize;
+			const float worldMinY = static_cast<float>(minY) * tileSize;
+			const float worldMaxY = static_cast<float>(maxY) * tileSize;
 
+			// 세로선
+			for (int x = minX; x <= maxX; ++x)
+			{
+				const float wx = static_cast<float>(x) * tileSize;
+				renderer->DrawLine({ wx, worldMinY, 0.0f }, { wx, worldMaxY, 0.0f }, Dive::Color::White);
+			}
 
-		m_gameContext.renderer->DrawQuad({ -200.0f, 100.0f }, { 100.0f, 100.0f }, 45.0f, Dive::Color::Red);
-			//Dive::TextureManager::Get().LoadTexture("Assets/Textures/kenney_sokoban-pack/png/Default size/crates/crate_01.png"));
-		m_gameContext.renderer->DrawQuad({ -100.0f, 100.0f }, { 100.0f, 100.0f }, 90.0f, Dive::Color::Green);
-			//Dive::TextureManager::Get().LoadTexture("Assets/Textures/kenney_sokoban-pack/png/Default size/crates/crate_02.png"));
-		m_gameContext.renderer->DrawQuad({ 0.0f, 100.0f }, { 100.0f, 100.0f }, 135.0f, Dive::Color::Blue);
-			//Dive::TextureManager::Get().LoadTexture("Assets/Textures/kenney_sokoban-pack/png/Default size/crates/crate_03.png"));
-		m_gameContext.renderer->DrawQuad({ 100.0f, 100.0f }, { 100.0f, 100.0f }, 180.0f, Dive::Color::Magenta);
-			//Dive::TextureManager::Get().LoadTexture("Assets/Textures/kenney_sokoban-pack/png/Default size/crates/crate_04.png"));
-		m_gameContext.renderer->DrawQuad({ 200.0f, 100.0f }, { 100.0f, 100.0f }, 225.0f, Dive::Color::Cyan);
-			//Dive::TextureManager::Get().LoadTexture("Assets/Textures/kenney_sokoban-pack/png/Default size/crates/crate_05.png"));
-
-		m_gameContext.renderer->DrawQuad({ -200.0f, 0.0f }, { 100.0f, 100.0f },
-			Dive::TextureManager::Get().LoadTexture("Assets/Textures/kenney_sokoban-pack/png/Default size/environment/environment_01.png"));
-		m_gameContext.renderer->DrawQuad({ -100.0f, 0.0f }, { 100.0f, 100.0f },
-			Dive::TextureManager::Get().LoadTexture("Assets/Textures/kenney_sokoban-pack/png/Default size/environment/environment_02.png"));
-		m_gameContext.renderer->DrawQuad({ 0.0f, 0.0f }, { 100.0f, 100.0f },
-			Dive::TextureManager::Get().LoadTexture("Assets/Textures/kenney_sokoban-pack/png/Default size/environment/environment_03.png"));
-		m_gameContext.renderer->DrawQuad({ 100.0f, 0.0f }, { 100.0f, 100.0f },
-			Dive::TextureManager::Get().LoadTexture("Assets/Textures/kenney_sokoban-pack/png/Default size/environment/environment_04.png"));
-		m_gameContext.renderer->DrawQuad({ 200.0f, 0.0f }, { 100.0f, 100.0f },
-			Dive::TextureManager::Get().LoadTexture("Assets/Textures/kenney_sokoban-pack/png/Default size/environment/environment_05.png"));
-
-		m_gameContext.renderer->DrawQuad({ -200.0f, -100.0f }, { 100.0f, 100.0f },
-			Dive::TextureManager::Get().LoadTexture("Assets/Textures/kenney_sokoban-pack/png/Default size/player/player_01.png"));
-		m_gameContext.renderer->DrawQuad({ -100.0f, -100.0f }, { 100.0f, 100.0f }, 45.0f,
-			Dive::TextureManager::Get().LoadTexture("Assets/Textures/kenney_sokoban-pack/png/Default size/player/player_14.png"));
-		m_gameContext.renderer->DrawQuad({ 0.0f, -100.0f }, { 100.0f, 100.0f }, 90.0f,
-			Dive::TextureManager::Get().LoadTexture("Assets/Textures/kenney_sokoban-pack/png/Default size/player/player_03.png"));
-		m_gameContext.renderer->DrawQuad({ 100.0f, -100.0f }, { 100.0f, 100.0f }, 180.0f,
-				Dive::TextureManager::Get().LoadTexture("Assets/Textures/kenney_sokoban-pack/png/Default size/player/player_17.png"));
-		m_gameContext.renderer->DrawQuad({ 200.0f, -100.0f }, { 100.0f, 100.0f }, 270.0f,
-			Dive::TextureManager::Get().LoadTexture("Assets/Textures/kenney_sokoban-pack/png/Default size/player/player_05.png"));
+			// 가로선
+			for (int y = minY; y <= maxY; ++y)
+			{
+				const float wy = static_cast<float>(y) * tileSize;
+				renderer->DrawLine({ worldMinX, wy, 0.0f }, { worldMaxX, wy, 0.0f }, Dive::Color::White);
+			}
+		}
 	
 		m_gameContext.renderer->EndScene();
 	}
@@ -128,9 +112,8 @@ namespace Sokoban
 
 		ImGui::End();
 
-		/*
-        ImGui::SetNextWindowPos({ viewport->WorkSize.x - 300.0f, viewport->WorkPos.y });
-        ImGui::SetNextWindowSize({ 300.0f, viewport->WorkSize.y });
+        //ImGui::SetNextWindowPos({ viewport->WorkSize.x - 300.0f, viewport->WorkPos.y });
+        //ImGui::SetNextWindowSize({ 300.0f, viewport->WorkSize.y });
 
         ImGuiWindowFlags flags = //ImGuiWindowFlags_NoResize |
             //ImGuiWindowFlags_NoMove |
@@ -149,23 +132,17 @@ namespace Sokoban
 				}
 			}
 
-			// gird size
-			if (ImGui::CollapsingHeader("Grid", ImGuiTreeNodeFlags_DefaultOpen))
+			// size
+			if (ImGui::CollapsingHeader("Size", ImGuiTreeNodeFlags_DefaultOpen))
 			{
-				auto size = m_gridSize;
-				Dive::ImGuiHelper::DrawVec2Control("Size", size, 10, 50.0f, "R", "C");
-				SetGridSize(size);
 			}
 
-			// select tile
-			if (ImGui::CollapsingHeader("Tile", ImGuiTreeNodeFlags_DefaultOpen))
-			{
-			}
+			// 이후 wall, floor, crate, goal, activeate goal, player pos
 
 
 			if (ImGui::Button("Save", {100, 30}))
 			{
-
+				// 파일로 저장
 			}
 
 			ImGui::SameLine();
@@ -178,7 +155,6 @@ namespace Sokoban
 
         ImGui::End();
         ImGui::PopStyleColor();
-		*/
 	}
 
 	void EditorScene::SetGridSize(const DirectX::XMUINT2& size)

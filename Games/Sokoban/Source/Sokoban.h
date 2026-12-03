@@ -34,9 +34,9 @@ namespace Sokoban
 		Camera* camera = nullptr;
 
 		Dive::Window* window = nullptr;
-		Dive::Graphics* graphics = nullptr;
 		Dive::Renderer2D* renderer = nullptr;
 		Dive::Input* input = nullptr;
+		Dive::ImGuiManager* imgui = nullptr;
 
 		std::function<void(eSceneType)> changeScene;
 	};
@@ -49,8 +49,8 @@ namespace Sokoban
 		Sokoban();
 		~Sokoban();
 
-		void Setup();
-		void Start();
+		bool Setup();
+		bool Start();
 		void Stop();
 
 		int Run();
@@ -65,7 +65,7 @@ namespace Sokoban
 	private:
 		std::unique_ptr<Dive::Window> m_window;
 		std::unique_ptr<Dive::Graphics> m_graphics;
-		std::unique_ptr<Dive::ImGuiManager> m_gui;
+		std::unique_ptr<Dive::ImGuiManager> m_imgui;
 		std::unique_ptr<Dive::Renderer2D> m_renderer;
 		std::unique_ptr<Dive::Input> m_input;
 		std::unique_ptr<Dive::Timer> m_timer;

@@ -36,8 +36,6 @@ namespace Dive
 
 	Renderer2D::Renderer2D(Graphics* graphics)
 		: m_graphics(graphics)
-		, m_width(graphics->GetWidth())
-		, m_height(graphics->GetHeight())
 	{
 		ShaderManager::Get().Initialize2D(graphics);
 		
@@ -46,22 +44,6 @@ namespace Dive
 		createSamplers();
 		createBuffers();
 		createResolutionDependantResources(graphics->GetWidth(), graphics->GetHeight());
-
-		// Set/Clear RenderTarget이 없어 기존 pass를 사용했다.
-		// 추후 Set/Clear를 추가해야 한다.
-		{
-			Dive::RenderTargetDesc rtDesc{};
-			rtDesc.RenderTargetView = m_screenRenderTarget->GetRenderTargetView();	// 생성 후 연결해야 한다.
-			rtDesc.ClearColor[0] = 0.0f;
-			rtDesc.ClearColor[1] = 0.0f;
-			rtDesc.ClearColor[2] = 0.0f;
-			rtDesc.ClearColor[3] = 1.0f;
-			rtDesc.AccessType = Dive::eLoadAccessOp::Clear;
-
-			Dive::RenderPassDesc desc{};
-			desc.renderTargetDescs.push_back(rtDesc);
-			m_pass = desc;
-		}
 
 		m_textureHandles[0] = TextureManager::Get().GetWhiteTexture();
 
@@ -85,21 +67,16 @@ namespace Dive
 		m_graphics->Draw(4);
 	}
 
-	// 직접 리사이즈
-	void Renderer2D::Resize(uint32_t width, uint32_t height)
-	{
-	}
-
-	// 윈도우 크기 변화에 대응
 	void Renderer2D::OnResize(uint32_t width, uint32_t height)
 	{
-		m_width = width;
-		m_height = height;
+		createResolutionDependantResources(width, height);
+	}
 
-		if (m_width != 0 || m_height != 0)
-		{
-			createResolutionDependantResources(width, height);
-		}
+	DirectX::XMUINT2 Renderer2D::GetRenderTargetSize() const
+	{
+		return m_screenRenderTarget
+			? DirectX::XMUINT2{ m_screenRenderTarget->GetWidth(), m_screenRenderTarget->GetHeight() }
+		: DirectX::XMUINT2{ 0, 0 };
 	}
 
 	// 기본적으로는 카메라를 전달받지만 일단은 이렇게 사용
@@ -543,18 +520,48 @@ namespace Dive
 
 	void Renderer2D::createResolutionDependantResources(uint32_t width, uint32_t height)
 	{
-		D3D11_TEXTURE2D_DESC desc{};
-		desc.Width = width;
-		desc.Height = height;
-		desc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
-		desc.MipLevels = 1;
-		desc.ArraySize = 1;
-		desc.SampleDesc.Count = 1;
-		desc.Usage = D3D11_USAGE_DEFAULT;
-		desc.MiscFlags = 0;
-		desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-		
-		m_screenRenderTarget = std::make_unique<RenderTexture>(m_graphics, desc);
+		if (width == 0 || height == 0)
+			return;
+
+		if (m_screenRenderTarget)
+		{
+			if (!m_screenRenderTarget->Resize(m_graphics, width, height))
+			{
+				DV_LOG(Graphics, err, "Failed to resize screen render target to {}x{}.", width, height);
+				return;
+			}
+		}
+		else
+		{
+			D3D11_TEXTURE2D_DESC desc{};
+			desc.Width = width;
+			desc.Height = height;
+			desc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
+			desc.MipLevels = 1;
+			desc.ArraySize = 1;
+			desc.SampleDesc.Count = 1;
+			desc.Usage = D3D11_USAGE_DEFAULT;
+			desc.MiscFlags = 0;
+			desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+
+			m_screenRenderTarget = std::make_unique<RenderTexture>(m_graphics, desc);
+		}
+
+		// Set/Clear RenderTarget이 없어 기존 pass를 사용했다.
+		// 추후 Set/Clear를 추가해야 한다.
+		{
+			Dive::RenderTargetDesc rtDesc{};
+			rtDesc.RenderTargetView = m_screenRenderTarget->GetRenderTargetView();
+			rtDesc.ClearColor[0] = 0.0f;
+			rtDesc.ClearColor[1] = 0.0f;
+			rtDesc.ClearColor[2] = 0.0f;
+			rtDesc.ClearColor[3] = 1.0f;
+			rtDesc.AccessType = Dive::eLoadAccessOp::Clear;
+
+			Dive::RenderPassDesc passDesc{};
+			passDesc.renderTargetDescs.push_back(rtDesc);
+			m_pass = passDesc;
+		}
 	}
 
 	void Renderer2D::bindGlobals()

@@ -1,7 +1,7 @@
 #include "ImGui/ImGuiManager.h"
 #include "Core/Window.h"
+#include "Core/LogManager.h"
 #include "Graphics/Graphics.h"
-#include <imgui.h>
 #include <imgui_internal.h>
 #include <backends/imgui_impl_dx11.h>
 #include <backends/imgui_impl_win32.h>
@@ -22,9 +22,31 @@ namespace Dive
 		io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
 		ImFontConfig fontConfig{};
-		std::string fontPath = "Assets/Fonts/NanumBarunGothicLight.ttf";
-		io.Fonts->AddFontFromFileTTF(fontPath.c_str(), 16.0f, &fontConfig);
+		std::string fontPath = "Assets/Fonts/NanumBarunGothic.ttf";
+		ImFont* defaultFont = io.Fonts->AddFontFromFileTTF(
+			fontPath.c_str(),
+			18.0f,
+			&fontConfig,
+			io.Fonts->GetGlyphRangesKorean()
+		);
+		
+		if (defaultFont)
+		{
+			io.FontDefault = defaultFont;
+			m_fonts["default_18"] = defaultFont;
+		}
 
+		ImFont* largeFont = io.Fonts->AddFontFromFileTTF(
+			fontPath.c_str(),
+			36.0f,
+			&fontConfig,
+			io.Fonts->GetGlyphRangesKorean()
+		);
+
+		if (largeFont)
+		{
+			m_fonts["default_36"] = largeFont;
+		}
 		// Setup Dear ImGui style
 		ImGui::StyleColorsDark();
 		//ImGui::StyleColorsLight();
@@ -33,7 +55,7 @@ namespace Dive
 		// Setup Platform/Renderer backends
 		ImGui_ImplWin32_Init(graphics->GetWindow()->GetWindowHandle());
 		ImGui_ImplDX11_Init(graphics->GetDevice(), graphics->GetDeviceContext());
-
+		
 		// 스타일 수정
 		{
 			auto& colors = ImGui::GetStyle().Colors;
@@ -104,5 +126,41 @@ namespace Dive
 	void ImGuiManager::HandleWindowMessage(const WindowEventData& data) const
 	{
 		ImGui_ImplWin32_WndProcHandler(static_cast<HWND>(data.handle), data.msg, data.wParam, data.lParam);
+	}
+
+	ImFont* ImGuiManager::AddFontFromFile(const std::string& name, const std::string& path, float sizePixels, const ImWchar* glyphRanges)
+	{
+		if (m_fonts.find(name) != m_fonts.end())
+		{
+			DV_LOG(UI, warn, "Font '{}' is already registered. Skipping duplicate load.", name);
+			return nullptr;
+		}
+
+		ImGuiIO& io = ImGui::GetIO();
+		ImFontConfig config{};
+		ImFont* font = io.Fonts->AddFontFromFileTTF(path.c_str(), sizePixels, &config, glyphRanges);
+		if (!font)
+		{
+			DV_LOG(UI, err, "Failed to load font '{}' from '{}'.", name, path);
+			return nullptr;
+		}
+
+		ImGui_ImplDX11_InvalidateDeviceObjects();
+		ImGui_ImplDX11_CreateDeviceObjects();
+
+		m_fonts[name] = font;
+		return font;
+	}
+
+	ImFont* ImGuiManager::GetFont(const std::string& name) const
+	{
+		auto it = m_fonts.find(name);
+		if (it == m_fonts.end())
+		{
+			DV_LOG(UI, warn, "Font '{}' does not exist.", name);
+			return nullptr;
+		}
+
+		return it->second;
 	}
 }

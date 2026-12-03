@@ -1,7 +1,6 @@
 #pragma once
 #include <vector>
 #include <cstdint>
-#include <DirectXMath.h>
 #include <filesystem>
 #include "Graphics/TextureManager.h"
 
@@ -33,6 +32,49 @@ namespace Sokoban
 	};
 
 	inline Stage LevelOne()
+	{
+		Stage stage;
+		stage.size = { 8, 10 };
+
+		stage.gridTiles =
+		{
+			0, 0, 0, 0, 0, 1, 1, 1,
+			0, 0, 0, 0, 1, 1, 2, 1,
+			0, 0, 0, 0, 1, 2, 2, 1,
+			0, 0, 0, 0, 1, 2, 2, 1,
+			0, 0, 0, 1, 1, 2, 2, 1,
+			1, 1, 1, 1, 2, 2, 2, 1,
+			1, 2, 2, 1, 2, 2, 2, 1,
+			1, 2, 2, 2, 1, 2, 2, 1,
+			1, 1, 2, 2, 2, 2, 2, 1,
+			0, 1, 1, 1, 1, 1, 1, 1
+		};
+		stage.goalPosList =
+		{
+			{ 6, 1 },
+			{ 1, 7 },
+			{ 2, 8 },
+			{ 5, 8 }
+		};
+		stage.cratePosList =
+		{
+			{ 2, 7 },
+			{ 5, 6 },
+			{ 6, 6 },
+			{ 5, 3 }
+		};
+		stage.playerPos = { 5, 5 };
+
+		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_02.png");
+		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_05.png");
+		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_28.png");
+		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
+		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_03.png");
+
+		return stage;
+	}
+
+	inline Stage LevelTwo()
 	{
 		Stage stage;
 		stage.size = { 7, 11 };
@@ -76,52 +118,9 @@ namespace Sokoban
 
 		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_01.png");
 		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_06.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_03.png");
+		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_27.png");
 		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
 		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_02.png");
-
-		return stage;
-	}
-
-	inline Stage LevelTwo()
-	{
-		Stage stage;
-		stage.size = { 8, 10 };
-		
-		stage.gridTiles =
-		{
-			0, 0, 0, 0, 0, 1, 1, 1,
-			0, 0, 0, 0, 1, 1, 2, 1,
-			0, 0, 0, 0, 1, 2, 2, 1,
-			0, 0, 0, 0, 1, 2, 2, 1,
-			0, 0, 0, 1, 1, 2, 2, 1,
-			1, 1, 1, 1, 2, 2, 2, 1,
-			1, 2, 2, 1, 2, 2, 2, 1,
-			1, 2, 2, 2, 1, 2, 2, 1,
-			1, 1, 2, 2, 2, 2, 2, 1,
-			0, 1, 1, 1, 1, 1, 1, 1
-		};
-		stage.goalPosList =
-		{
-			{ 6, 1 },
-			{ 1, 7 },
-			{ 2, 8 },
-			{ 5, 8 }
-		};
-		stage.cratePosList =
-		{
-			{ 2, 7 },
-			{ 5, 6 },
-			{ 6, 6 },
-			{ 5, 3 }
-		};
-		stage.playerPos = { 5, 5 };
-
-		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_02.png");
-		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_05.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_03.png");
-		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
-		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_03.png");
 
 		return stage;
 	}
@@ -161,7 +160,7 @@ namespace Sokoban
 		
 		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_03.png");
 		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_06.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_03.png");
+		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_29.png");
 		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
 		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_04.png");
 
@@ -207,7 +206,7 @@ namespace Sokoban
 
 		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
 		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_03.png");
+		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
 		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
 		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
 

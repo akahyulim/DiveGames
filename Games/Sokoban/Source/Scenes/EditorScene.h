@@ -11,7 +11,7 @@ namespace Sokoban
 		EditorScene(const GameContext& context);
 		~EditorScene() override;
 
-		void Initialize() override;
+		bool Initialize() override;
 		void Cleanup() override;
 
 		void Update(float deltaTime) override;

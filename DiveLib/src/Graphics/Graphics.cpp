@@ -52,11 +52,11 @@ namespace Dive
 		: m_window(window),
 		m_vSync(vSync)
 	{
-		m_width = window->GetWidth();
-		m_height = window->GetHeight();
+		auto width = window->GetWidth();
+		auto height = window->GetHeight();
 
 		DV_LOG(Graphics, info, "Initializing DirectX 11 Graphics System (Resolution:{}x{}, VSync: {})...",
-			m_width, m_height, m_vSync ? "True" : "False");
+			width, height, m_vSync ? "True" : "False");
 
 		HRESULT hr = ::D3D11CreateDevice(
 			nullptr,
@@ -71,17 +71,34 @@ namespace Dive
 			m_deviceContext.GetAddressOf());
 		if (FAILED(hr))
 		{
-			DV_LOG(Graphics, err, "Failed to create D3D11 device. (HRESULT:  {})", ErrorUtils::ToVerbose(hr));
+			DV_LOG(Graphics, err, "Failed to create D3D11 device. (HRESULT: {})", ErrorUtils::ToVerbose(hr));
 			return;
 		}
 		DV_LOG(Graphics, info, "D3D11 device and device context created successfully.");
 
-		IDXGIDevice* dxgiDevice{};
-		m_device->QueryInterface(IID_IDXGIDevice, (void**)&dxgiDevice);
-		IDXGIAdapter* dxgiAdapter{};
-		dxgiDevice->GetParent(IID_IDXGIAdapter, (void**)&dxgiAdapter);
-		IDXGIFactory* dxgiFactory{};
-		dxgiAdapter->GetParent(IID_IDXGIFactory, (void**)&dxgiFactory);
+		Microsoft::WRL::ComPtr<IDXGIDevice> dxgiDevice;
+		hr = m_device.As(&dxgiDevice);
+		if (FAILED(hr) || !dxgiDevice)
+		{
+			DV_LOG(Graphics, err, "Failed to query IDXGIDevice. (HRESULT: {})", ErrorUtils::ToVerbose(hr));
+			return;
+		}
+
+		Microsoft::WRL::ComPtr<IDXGIAdapter> dxgiAdapter;
+		hr = dxgiDevice->GetAdapter(dxgiAdapter.GetAddressOf());
+		if (FAILED(hr) || !dxgiAdapter)
+		{
+			DV_LOG(Graphics, err, "Failed to get DXGI adapter. (HRESULT: {})", ErrorUtils::ToVerbose(hr));
+			return;
+		}
+
+		Microsoft::WRL::ComPtr<IDXGIFactory> dxgiFactory;
+		hr = dxgiAdapter->GetParent(IID_PPV_ARGS(dxgiFactory.GetAddressOf()));
+		if (FAILED(hr) || !dxgiFactory)
+		{
+			DV_LOG(Graphics, err, "Failed to get DXGI factory. (HRESULT: {})", ErrorUtils::ToVerbose(hr));
+			return;
+		}
 
 		DXGI_SWAP_CHAIN_DESC swapChainDesc{};
 		swapChainDesc.BufferDesc.Width = 0;
@@ -107,11 +124,15 @@ namespace Dive
 		}
 		DV_LOG(Graphics, info, "DXGI swap chain created successfully.");
 
-		DV_RELEASE(dxgiFactory);
-		DV_RELEASE(dxgiAdapter);
-		DV_RELEASE(dxgiDevice);
+		if (!createBackbufferResources(width, height))
+		{
+			DV_LOG(Graphics, err, "Failed to generate backbuffer.");
+			return;
+		}
 
-		createBackbufferResources(m_width, m_height);
+		m_width = width;
+		m_height = height;
+
 		DV_LOG(Graphics, info, "Graphics system initialization completed successfully.");
 	}
 
@@ -126,6 +147,15 @@ namespace Dive
 		m_device.Reset();
 
 		DV_LOG(Graphics, info, "Graphics system shut down successfully.");
+	}
+
+	bool Graphics::IsValid() const
+	{
+		return m_device != nullptr &&
+			m_deviceContext != nullptr &&
+			m_swapChain != nullptr &&
+			m_backbufferRTV != nullptr &&
+			m_backbufferDSV != nullptr;
 	}
 
 	void Graphics::SetBackbuffer()
@@ -160,15 +190,23 @@ namespace Dive
 
 	void Graphics::ResizeBackbuffer(uint32_t width, uint32_t height)
 	{
-		if ((m_width != width || m_height != height)
-			&& width > 0 && height > 0)
-		{
-			DV_LOG(Graphics, info, "Resizing backbuffer resources from {}x{} to {}x{}...", m_width, m_height, width, height);
-			m_width = width;
-			m_height = height;
+		if (width == 0 || height == 0)
+			return;
 
-			createBackbufferResources(width, height);
+		if (m_width == width && m_height == height)
+			return;
+
+		DV_LOG(Graphics, info, "Resizing backbuffer resources from {}x{} to {}x{}...", m_width, m_height, width, height);
+
+		if (!createBackbufferResources(width, height))
+		{
+			DV_LOG(Graphics, err, "Failed to recreate backbuffer resources for {}x{}.", width, height);
+			return;
 		}
+
+		m_width = width;
+		m_height = height;
+		DV_LOG(Graphics, info, "Backbuffer resources successfully recreated for resolution {}x{}.", width, height);
 	}
 
 	void Graphics::SwapBuffers()
@@ -563,7 +601,7 @@ namespace Dive
 		m_deviceContext->DrawIndexed(indexCount, startIndexLocation, baseVertexLocation);
 	}
 
-	void Graphics::createBackbufferResources(uint32_t width, uint32_t height)
+	bool Graphics::createBackbufferResources(uint32_t width, uint32_t height)
 	{
 		m_deviceContext->OMSetRenderTargets(0, nullptr, nullptr);
 
@@ -577,7 +615,7 @@ namespace Dive
 		if (FAILED(hr))
 		{
 			DV_LOG(Graphics, err, "Failed to resize swap chain buffers: {}", ErrorUtils::ToVerbose(hr));
-			return;
+			return false;
 		}
 
 		Microsoft::WRL::ComPtr<ID3D11Texture2D> backBuffer;
@@ -585,14 +623,14 @@ namespace Dive
 		if (FAILED(hr))
 		{
 			DV_LOG(Graphics, err, "Failed to get swap chain back buffer texture: {}", ErrorUtils::ToVerbose(hr));
-			return;
+			return false;
 		}
 
 		hr = m_device->CreateRenderTargetView(backBuffer.Get(), nullptr, m_backbufferRTV.GetAddressOf());
 		if (FAILED(hr))
 		{
 			DV_LOG(Graphics, err, "Failed to create back buffer RTV: {}", ErrorUtils::ToVerbose(hr));
-			return;
+			return false;
 		}
 
 		D3D11_TEXTURE2D_DESC depthDesc = {};
@@ -613,17 +651,16 @@ namespace Dive
 		if (FAILED(hr))
 		{
 			DV_LOG(Graphics, err, "Failed to create depth stencil buffer texture: {}", ErrorUtils::ToVerbose(hr));
-			return;
+			return false;
 		}
 
 		hr = m_device->CreateDepthStencilView(depthStencilBuffer.Get(), nullptr, m_backbufferDSV.GetAddressOf());
 		if (FAILED(hr))
 		{
 			DV_LOG(Graphics, err, "Failed to create back buffer DSV: {}", ErrorUtils::ToVerbose(hr));
-			return;
+			return false;
 		}
 
-		m_deviceContext->OMSetRenderTargets(1, m_backbufferRTV.GetAddressOf(), m_backbufferDSV.Get());
-		DV_LOG(Graphics, info, "Backbuffer resources successfully recreated for resolution {}x{}.", width, height);
+		return true;
 	}
 }

@@ -112,6 +112,47 @@ namespace Dive
 		DV_LOG(Graphics, info, "RenderTexture successfully created and initialized.");
 	}
 
+	bool RenderTexture::Resize(Graphics* graphics, uint32_t width, uint32_t height)
+	{
+		if (GetWidth() == width && GetHeight() == height)
+			return true;
+
+		if (width == 0 || height == 0 || !graphics || !graphics->GetDevice())
+			return false;
+
+		D3D11_TEXTURE2D_DESC nextDesc = m_desc;
+		nextDesc.Width = width;
+		nextDesc.Height = height;
+
+		Microsoft::WRL::ComPtr<ID3D11Texture2D> nextTexture;
+		HRESULT hr = graphics->GetDevice()->CreateTexture2D(&nextDesc, nullptr, nextTexture.GetAddressOf());
+		if (FAILED(hr))
+		{
+			DV_LOG(Graphics, err, "Failed to create ID3D11Texture2D: {}", ErrorUtils::ToVerbose(hr));
+			return false;
+		}
+
+		m_shaderResourceView.Reset();
+		m_renderTargetViews.clear();
+		m_depthStencilViews.clear();
+		m_unorderedAccessView.Reset();
+
+		m_desc = nextDesc;
+		m_texture2D = std::move(nextTexture);
+
+		if (m_desc.BindFlags & D3D11_BIND_SHADER_RESOURCE)
+			createShaderResourceView();
+		if (m_desc.BindFlags & D3D11_BIND_RENDER_TARGET)
+			createRenderTargetViews();
+		if (m_desc.BindFlags & D3D11_BIND_DEPTH_STENCIL)
+			createDepthStencilViews();
+		if (m_desc.BindFlags & D3D11_BIND_UNORDERED_ACCESS)
+			createUnorderedAccessView();
+
+		DV_LOG(Graphics, info, "RenderTarget resources successfully recreated for resolution {}x{}.", width, height);
+		return true;
+	}
+
 	ID3D11RenderTargetView* RenderTexture::GetRenderTargetView(uint32_t index) const
 	{
 		if (index >= m_renderTargetViews.size())
@@ -120,7 +161,7 @@ namespace Dive
 		return m_renderTargetViews[index].Get();
 	}
 
-	ID3D11DepthStencilView* RenderTexture::GetDetphStencilView(uint32_t index) const
+	ID3D11DepthStencilView* RenderTexture::GetDepthStencilView(uint32_t index) const
 	{
 		if (index >= m_depthStencilViews.size())
 			return nullptr;

@@ -4,10 +4,15 @@
 #include "Graphics/ShaderProgram.h"
 #include "Graphics/ShaderManager.h"
 #include "Graphics/RenderTexture.h"
+#include "ImGui/ImGuiManager.h"
 #include "Input/Input.h"
 #include "Core/LogManager.h"
 #include "Rendering/Renderer2D.h"
 #include <imgui.h>
+
+// Undo의 횟수를 제한하고 상단 중앙에 아이콘으로 표시
+// 우측 상단에 걸음 수 문자 출력
+// 리소스 최소화 정리
 
 namespace Sokoban
 {
@@ -20,24 +25,8 @@ namespace Sokoban
 	{
 	}
 
-	void PlayScene::Initialize()
+	bool PlayScene::Initialize()
 	{
-		{
-			auto camera = m_gameContext.camera;// ->LookAt({ 0.0f, 0.0f, -30.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f });
-			// 예시: (x, y) 위치에 있는 2D 카메라
-			camera->LookAt(
-				{ 0.0f,	0.0f, -10.0f }, // eye
-				{ 0.0f, 0.0f, 0.0f }, // target
-				{ 0.0f, 1.0f, 0.0f }  // up (+Y가 위쪽)
-			);
-			camera->SetOrthographic(1600, 900, 0.1f, 100.0f);
-			constexpr float aspectRatio = 1280.0f / 720.0f;
-			constexpr float orthoHeight = 16.0f;//12.0f;
-			constexpr float orthoWidth = orthoHeight * aspectRatio; // 약 21.333f
-
-			//camera->SetOrthographic(orthoWidth, orthoHeight, 0.1f, 100.0f);
-		}
-
 		{
 			const std::filesystem::path dir = "Assets/Textures/kenney_sokoban-pack/PNG/Default size";
 			
@@ -64,8 +53,10 @@ namespace Sokoban
 			m_stages.push_back(LevelThree());
 			m_stages.push_back(LevelFour());
 
-			LoadStage(3);
+			LoadStage(0);
 		}
+
+		return true;
 	}
 
 	void PlayScene::Cleanup()
@@ -75,11 +66,21 @@ namespace Sokoban
 
 	void PlayScene::Update(float deltaTime)
 	{
+		if (m_dialogType != eDialogType::None)
+			return;
+		
 		if (checkGameClear())
 		{
-			// 대화상자가 뜨고 Next 버튼을 누르면 넘어가도록 하자.
-			// 축하 메시지와 함께 점수를 보여줄 수도 있다.
-			LoadStage(++m_stageLevel);
+			if (!m_stages.empty() &&
+				m_stageLevel >= 0 &&
+				static_cast<size_t>(m_stageLevel) + 1 >= m_stages.size())
+			{
+				m_dialogType = eDialogType::GameComplete;
+			}
+			else
+			{
+				m_dialogType = eDialogType::StageClear;
+			}
 		}
 
 		auto input = m_gameContext.input;
@@ -89,20 +90,15 @@ namespace Sokoban
 		{
 			if (input->KeyDown(DIK_ESCAPE))
 			{
-				m_showDialog = !m_showDialog;
+				if (m_dialogType == eDialogType::None)
+				{
+					m_dialogType = eDialogType::Pause;
+				}
 			}
 
-			if (input->KeyDown(DIK_R))
+			if (input->KeyDown(DIK_U))
 			{
 				undo();
-				return;
-			}
-
-			if (input->KeyDown(DIK_G))
-			{
-				// 아직은 이르다. 
-				// 스왑이 가능하려면 Shader, Constant Buffer 등을 정리해야 한다.
-				//m_gameContext.changeScene(eSceneType::Play3D);
 				return;
 			}
 
@@ -271,22 +267,66 @@ namespace Sokoban
 
 			auto srv = m_gameContext.renderer->GetShaderResourceView();
 			ImGui::Image((ImTextureID)srv, viewportSize);
+
+			// 좌측 상단 여백을 두고 커서 위치 지정 (윈도우 로컬 좌표 기준)
+			const float marginX = 24.0f;
+			const float marginY = 20.0f;
+			ImGui::SetCursorPos(ImVec2(marginX, marginY));
+
+			ImFont* stageFont = (m_gameContext.imgui != nullptr)
+				? m_gameContext.imgui->GetFont("bold_36") // 또는 HUD용 "bold_18"
+				: nullptr;
+
+			if (stageFont != nullptr)
+			{
+				ImGui::PushFont(stageFont);
+			}
+
+			uint32_t level = m_stageLevel + 1;
+			if (static_cast<size_t>(level) < m_stages.size())
+			{
+				ImGui::Text("Stage %u", level);
+			}
+			else
+			{
+				ImGui::Text("Final Stage");
+			}
+
+			if (stageFont != nullptr)
+			{
+				ImGui::PopFont();
+			}
 		}
 
 		ImGui::End();
 
-		showDialogBox();
+		switch (m_dialogType)
+		{
+		case eDialogType::Pause:
+			showPauseDialogBox();
+			return;
+
+		case eDialogType::StageClear:
+			showClearDialogBox();
+			return;
+
+		case eDialogType::GameComplete:
+			showCompleteDialogBox();
+			return;
+
+		case eDialogType::None:
+			break;
+
+		default:
+			assert(false && "Invalid dialog type");
+			break;
+		}
 	}
 
 	void PlayScene::LoadStage(int level)
 	{
 		if (level >= m_stages.size())
 		{
-			// POP UP 
-			// - Congretuation
-			// - next : score board
-			// - exit
-			//DV_LOG(Sokoban, info, "All stages cleared!");
 			return;
 		}
 
@@ -335,7 +375,6 @@ namespace Sokoban
 		{
 		case TileType::Wall:	return eSpriteId::Wall;
 		case TileType::Floor:	return eSpriteId::Path;
-		//case TileType::Goal:	return eSpriteId::Goal;
 		case TileType::Empty:
 		default:				return eSpriteId::None;
 		}
@@ -451,14 +490,14 @@ namespace Sokoban
 		m_player.SnapToGrid(m_currentStage.playerPos);
 	}
 
-	void PlayScene::showDialogBox()
+	void PlayScene::showPauseDialogBox()
 	{
-		if (!m_showDialog)
+		if (m_dialogType != eDialogType::Pause)
 			return;
 
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
 
-		ImVec2 windowSize = { 240.0f, 210.0f };
+		ImVec2 windowSize = { 240.0f, 150.0f };
 		ImGui::SetNextWindowSize(windowSize);
 		ImGui::SetNextWindowPos(
 			{
@@ -470,7 +509,6 @@ namespace Sokoban
 
 		ImGuiWindowFlags flags = ImGuiWindowFlags_NoResize |
 			ImGuiWindowFlags_NoMove |
-			ImGuiWindowFlags_NoTitleBar |
 			ImGuiWindowFlags_NoScrollbar;
 
 		ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.15f, 0.15f, 0.15f, 1.0f));
@@ -478,39 +516,128 @@ namespace Sokoban
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(15.0f, 15.0f));
 		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 9.0f));
 
-		if (ImGui::Begin("##Title Menu", nullptr, flags))
+		ImGui::PushFont(m_gameContext.imgui->GetFont("bold_18"));
+
+		if (ImGui::Begin("PAUSE", nullptr, flags))
 		{
 			float buttonWidth = 202.5f;
 			float buttonHeight = 39.0f;
 			float windowWidth = ImGui::GetWindowSize().x;
 
 			ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
-			if (ImGui::Button("Retry", ImVec2(buttonWidth, buttonHeight)))
+			if (ImGui::Button("Cancel", ImVec2(buttonWidth, buttonHeight)))
 			{
-				LoadStage(m_stageLevel);
-				m_showDialog = false;
-			}
-
-			ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
-			if (ImGui::Button("Save", ImVec2(buttonWidth, buttonHeight)))
-			{
-				m_showDialog = false;
-			}
-
-			ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
-			if (ImGui::Button("Load", ImVec2(buttonWidth, buttonHeight)))
-			{
-				m_showDialog = false;
+				m_dialogType = eDialogType::None;
 			}
 
 			ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
 			if (ImGui::Button("Exit", ImVec2(buttonWidth, buttonHeight)))
 			{
 				m_gameContext.changeScene(eSceneType::Title);
-				m_showDialog = false;
+				m_dialogType = eDialogType::None;
 			}
 		}
 		ImGui::End();
+
+		ImGui::PopFont();
+
+		ImGui::PopStyleVar(2);
+		ImGui::PopStyleColor();
+	}
+
+	void PlayScene::showClearDialogBox()
+	{
+		if (m_dialogType != eDialogType::StageClear)
+			return;
+
+		const ImGuiViewport* viewport = ImGui::GetMainViewport();
+
+		ImVec2 windowSize = { 240.0f, 100.0f };
+		ImGui::SetNextWindowSize(windowSize);
+		ImGui::SetNextWindowPos(
+			{
+				viewport->WorkPos.x + (viewport->WorkSize.x - windowSize.x) * 0.5f,
+				viewport->WorkPos.y + (viewport->WorkSize.y - windowSize.y) * 0.5f
+			},
+			ImGuiCond_Always
+		);
+
+		ImGuiWindowFlags flags = ImGuiWindowFlags_NoResize |
+			ImGuiWindowFlags_NoMove |
+			ImGuiWindowFlags_NoScrollbar;
+
+		ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.15f, 0.15f, 0.15f, 1.0f));
+
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(15.0f, 15.0f));
+		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 9.0f));
+
+		ImGui::PushFont(m_gameContext.imgui->GetFont("default_18"));
+
+		if (ImGui::Begin("Stage Clear", nullptr, flags))
+		{
+			float buttonWidth = 202.5f;
+			float buttonHeight = 39.0f;
+			float windowWidth = ImGui::GetWindowSize().x;
+
+			ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
+			if (ImGui::Button("Go Next Level!", ImVec2(buttonWidth, buttonHeight)))
+			{
+				m_dialogType = eDialogType::None;
+				LoadStage(++m_stageLevel);
+			}
+		}
+		ImGui::End();
+
+		ImGui::PopFont();
+
+		ImGui::PopStyleVar(2);
+		ImGui::PopStyleColor();
+	}
+
+	void PlayScene::showCompleteDialogBox()
+	{
+		if (m_dialogType != eDialogType::GameComplete)
+			return;
+
+		const ImGuiViewport* viewport = ImGui::GetMainViewport();
+
+		ImVec2 windowSize = { 240.0f, 100.0f };
+		ImGui::SetNextWindowSize(windowSize);
+		ImGui::SetNextWindowPos(
+			{
+				viewport->WorkPos.x + (viewport->WorkSize.x - windowSize.x) * 0.5f,
+				viewport->WorkPos.y + (viewport->WorkSize.y - windowSize.y) * 0.5f
+			},
+			ImGuiCond_Always
+		);
+
+		ImGuiWindowFlags flags = ImGuiWindowFlags_NoResize |
+			ImGuiWindowFlags_NoMove |
+			ImGuiWindowFlags_NoScrollbar;
+
+		ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.15f, 0.15f, 0.15f, 1.0f));
+
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(15.0f, 15.0f));
+		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 9.0f));
+
+		ImGui::PushFont(m_gameContext.imgui->GetFont("default_18"));
+
+		if (ImGui::Begin("All Stage Clear", nullptr, flags))
+		{
+			float buttonWidth = 202.5f;
+			float buttonHeight = 39.0f;
+			float windowWidth = ImGui::GetWindowSize().x;
+
+			ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
+			if (ImGui::Button("!!!Congratulation!!!", ImVec2(buttonWidth, buttonHeight)))
+			{
+				m_dialogType = eDialogType::None;
+				m_gameContext.changeScene(eSceneType::Title);
+			}
+		}
+		ImGui::End();
+
+		ImGui::PopFont();
 
 		ImGui::PopStyleVar(2);
 		ImGui::PopStyleColor();

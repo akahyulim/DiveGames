@@ -11,7 +11,6 @@ namespace Dive
 
 		if (msg == WM_NCCREATE)
 		{
-			// 창이 생성되는 최초 순간에 this 포인터를 받아와서 GWLP_USERDATA에 저장
 			auto* createStruct = reinterpret_cast<CREATESTRUCT*>(lParam);
 			window = reinterpret_cast<Window*>(createStruct->lpCreateParams);
 			window->m_hWnd = hWnd;
@@ -20,11 +19,9 @@ namespace Dive
 		}
 		else
 		{
-			// 이후부터는 저장해둔 포인터를 가져옴
 			window = reinterpret_cast<Window*>(::GetWindowLongPtr(hWnd, GWLP_USERDATA));
 		}
 
-		// 창 객체가 존재한다면 멤버 함수로 메시지 토스
 		if (window)
 		{
 			return window->HandleMessage(hWnd, msg, wParam, lParam);
@@ -58,7 +55,6 @@ namespace Dive
 		if (!::RegisterClassEx(&wc))
 		{
 			DV_LOG(Window, err, "Failed to register window class.");
-			::MessageBoxA(nullptr, "윈도우 클래스 등록 실패", "Fatal Error!", MB_ICONEXCLAMATION | MB_OK);
 			return;
 		}
 
@@ -80,7 +76,6 @@ namespace Dive
 		if (!m_hWnd)
 		{
 			DV_LOG(Window, err, "Failed to create window handle.");
-			::MessageBox(nullptr, L"윈도우 생성 실패", L"Fatal Error!", MB_ICONEXCLAMATION | MB_OK);
 			return;
 		}
 
@@ -126,9 +121,23 @@ namespace Dive
 			break;
 
 		case WM_SIZE:
-			data.width = static_cast<float>(LOWORD(lParam));
-			data.height = static_cast<float>(HIWORD(lParam));
-			// 필요하다면 여기서 내부 크기 멤버 갱신 처리
+			if (wParam != SIZE_MINIMIZED)
+			{
+				const uint32_t newWidth = static_cast<uint32_t>(LOWORD(lParam));
+				const uint32_t newHeight = static_cast<uint32_t>(HIWORD(lParam));
+
+				if (newWidth > 0 && newHeight > 0)
+				{
+					data.width = static_cast<float>(newWidth);
+					data.height = static_cast<float>(newHeight);
+				}
+			}
+			result = ::DefWindowProc(hWnd, msg, wParam, lParam);
+			break;
+
+		case WM_EXITSIZEMOVE:
+			data.width = static_cast<float>(GetWidth());
+			data.height = static_cast<float>(GetHeight());
 			result = ::DefWindowProc(hWnd, msg, wParam, lParam);
 			break;
 
@@ -137,7 +146,6 @@ namespace Dive
 			break;
 		}
 
-		// 이벤트 브로드캐스트
 		broadcastEvents(data);
 
 		return result;
@@ -161,7 +169,6 @@ namespace Dive
 		if (!::SetWindowLongPtr(m_hWnd, GWLP_WNDPROC, callBack))
 		{
 			DV_LOG(Window, err, "Failed to set window message callback (WndProc).");
-			::MessageBox(nullptr, L"윈도우 콜백 교체 실패", L"Fatal Error!", MB_ICONEXCLAMATION | MB_OK);
 			return;
 		}
 		DV_LOG(Window, info, "Window message callback successfully updated.");
@@ -170,15 +177,32 @@ namespace Dive
 	bool Window::Resize(uint32_t width, uint32_t height) const
 	{
 		assert(m_hWnd);
-		DV_LOG(Window, info, "Resizing window to {}x{}...", width, height);
+		if (!m_hWnd || width == 0 || height == 0)
+		{
+			DV_LOG(Window, warn, "Invalid window resize arguments: {}x{}.", width, height);
+			return false;
+		}
 
-		int posX = (::GetSystemMetrics(SM_CXSCREEN) - width) / 2;
-		int posY = (::GetSystemMetrics(SM_CYSCREEN) - height) / 2;
+		DV_LOG(Window, info, "Resizing window client area to {}x{}...", width, height);
 
-		if (!::SetWindowPos(m_hWnd, nullptr, posX, posY, width, height, SWP_NOZORDER | SWP_DRAWFRAME))
+		const DWORD style = static_cast<DWORD>(::GetWindowLongPtrW(m_hWnd, GWL_STYLE));
+		const DWORD exStyle = static_cast<DWORD>(::GetWindowLongPtrW(m_hWnd, GWL_EXSTYLE));
+		const BOOL hasMenu = (::GetMenu(m_hWnd) != nullptr) ? TRUE : FALSE;
+
+		RECT rt{ 0, 0, static_cast<LONG>(width), static_cast<LONG>(height) };
+		::AdjustWindowRectEx(&rt, style, hasMenu, exStyle);
+
+		const int outerWidth = rt.right - rt.left;
+		const int outerHeight = rt.bottom - rt.top;
+
+		const int screenWidth = ::GetSystemMetrics(SM_CXSCREEN);
+		const int screenHeight = ::GetSystemMetrics(SM_CYSCREEN);
+		const int posX = (screenWidth - outerWidth) / 2;
+		const int posY = (screenHeight - outerHeight) / 2;
+
+		if (!::SetWindowPos(m_hWnd, nullptr, posX, posY, outerWidth, outerHeight, SWP_NOZORDER | SWP_DRAWFRAME))
 		{
 			DV_LOG(Window, err, "Failed to resize window position/size.");
-			::MessageBox(nullptr, L"윈도우 크기 변경 실패", L"Fatal Error!", MB_ICONEXCLAMATION | MB_OK);
 			return false;
 		}
 
@@ -326,18 +350,28 @@ namespace Dive
 	{
 		m_windowEvent.Broadcast(data);
 
+		const uint32_t width = static_cast<uint32_t>(data.width);
+		const uint32_t height = static_cast<uint32_t>(data.height);
+
 		switch (data.msg)
 		{
+			// 리사이즈 드래그 시작
 		case WM_ENTERSIZEMOVE:
 			m_isResizing = true;
 			break;
 		case WM_EXITSIZEMOVE:
+			// 리사이즈 드래그 종료
 			m_isResizing = false;
-			m_resizedEvent.Broadcast(static_cast<uint32_t>(data.width), static_cast<uint32_t>(data.height));
+			if (width > 0 && height > 0)
+			{
+				m_resizedEvent.Broadcast(width, height);
+			}
 			break;
 		case WM_SIZE:
-			if(!m_isResizing)
-				m_resizedEvent.Broadcast(static_cast<uint32_t>(data.width), static_cast<uint32_t>(data.height));
+			if (!m_isResizing)
+			{
+				m_resizedEvent.Broadcast(width, height);
+			}
 			break;
 		}
 	}

@@ -28,6 +28,8 @@ namespace Dive
 		Graphics& operator=(Graphics&&) = default;
 		~Graphics();
 
+		bool IsValid() const;
+
 		void SetBackbuffer();
 		void ClearBackbuffer();
 		void ResizeBackbuffer(uint32_t width, uint32_t height);
@@ -92,7 +94,7 @@ namespace Dive
 		void DrawIndexed(uint32_t indexCount, uint32_t startIndexLocation = 0, int32_t baseVertexLocation = 0);
 
 	private:
-		void createBackbufferResources(uint32_t width, uint32_t height);
+		bool createBackbufferResources(uint32_t width, uint32_t height);
 
 	private:
 		Window* m_window = nullptr;

@@ -3,15 +3,14 @@
 #include "../Player.h"
 #include "../Stage.h"
 #include "Graphics/ConstantBuffer.h"
+#include "Graphics/TextureManager.h"
 #include <memory>
-#include <DirectXMath.h>
 #include <vector>
 #include <stack>
 #include <array>
 
 namespace Dive
 {
-	using TextureHandle = uint64_t;
 	class RenderTexture;
 }
 
@@ -28,18 +27,16 @@ namespace Sokoban
 		Count
 	};
 
+	enum class eDialogType
+	{
+		None,
+		Pause,
+		StageClear,
+		GameComplete
+	};
+
 	class PlayScene : public Scene
 	{
-		struct FrameData
-		{
-			DirectX::XMMATRIX viewProj;
-		};
-
-		struct ObjectData
-		{
-			DirectX::XMMATRIX model;
-		};
-
 		struct StateRecord
 		{
 			DirectX::XMINT2 playerPos;
@@ -51,7 +48,7 @@ namespace Sokoban
 		PlayScene(const GameContext& context);
 		~PlayScene() override;
 
-		void Initialize() override;
+		bool Initialize() override;
 		void Cleanup() override;
 
 		void Update(float deltaTime) override;
@@ -73,7 +70,9 @@ namespace Sokoban
 
 		void undo();
 
-		void showDialogBox();
+		void showPauseDialogBox();
+		void showClearDialogBox();
+		void showCompleteDialogBox();
 
 	private:
 		std::vector<Stage> m_stages;
@@ -83,7 +82,7 @@ namespace Sokoban
 		int m_moveCount = 0;
 		std::stack<StateRecord> m_recordStack;
 
-		bool m_showDialog = false;
+		eDialogType m_dialogType = eDialogType::None;
 
 		std::array<Dive::TextureHandle, static_cast<size_t>(eSpriteId::Count)> m_sprites;
 

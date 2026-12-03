@@ -33,6 +33,7 @@ namespace Dive
 		void SetMessageCallback(LONG_PTR callBack) const;
 
 		bool Resize(uint32_t width, uint32_t height) const;
+
 		uint32_t GetWidth() const;
 		uint32_t GetHeight() const;
 

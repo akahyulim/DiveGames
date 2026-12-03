@@ -61,8 +61,9 @@ namespace Dive
 
 		void ResolveToBackbuffer();
 
-		void Resize(uint32_t width, uint32_t height);
 		void OnResize(uint32_t width, uint32_t height);
+
+		DirectX::XMUINT2 GetRenderTargetSize() const;
 
 		RenderTexture* GetScreenRenderTarget() const { return m_screenRenderTarget.get(); }
 		ID3D11ShaderResourceView* GetShaderResourceView() const { return m_screenRenderTarget ? m_screenRenderTarget->GetShaderResourceView() : nullptr; }
@@ -106,9 +107,6 @@ namespace Dive
 		
 	private:
 		Graphics* m_graphics = nullptr;
-
-		uint32_t m_width;
-		uint32_t m_height;
 
 		std::array<Microsoft::WRL::ComPtr<ID3D11DepthStencilState>, static_cast<size_t>(eDepthStencilState::Count)> m_depthStencilStates;
 		std::array<Microsoft::WRL::ComPtr<ID3D11RasterizerState>, static_cast<size_t>(eRasterizerState::Count)>m_rasterizerStates;

@@ -10,7 +10,7 @@ namespace Sokoban
 			: m_gameContext(context){ }
 		virtual ~Scene() = default;
 
-		virtual void Initialize() = 0;
+		virtual bool Initialize() = 0;
 		virtual void Cleanup() = 0;
 
 		virtual void Update(float deltaTime) = 0;
