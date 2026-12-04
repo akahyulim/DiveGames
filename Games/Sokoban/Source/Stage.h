@@ -6,7 +6,7 @@
 
 namespace Sokoban
 {
-	const std::filesystem::path dir = "Assets/Textures/kenney_sokoban-pack/PNG/Default size";
+	const std::filesystem::path dir = "Assets/Textures/kenney_sokoban-pack";
 
 	namespace TileType
 	{

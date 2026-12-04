@@ -79,6 +79,9 @@ namespace Sokoban
 		int m_stageLevel = 0;
 		Stage m_currentStage;
 
+		int m_undoCount = 0;
+
+		int m_totalMoves = 0;
 		int m_moveCount = 0;
 		std::stack<StateRecord> m_recordStack;
 
@@ -87,5 +90,12 @@ namespace Sokoban
 		std::array<Dive::TextureHandle, static_cast<size_t>(eSpriteId::Count)> m_sprites;
 
 		Player m_player;
+
+		Dive::TextureHandle m_lifeImage;
+
+		float m_elapsedTime = 0.0f;
+		float m_totalElapsedTime = 0.0f;
+
+		int m_retryCount = 0;
 	};
 }

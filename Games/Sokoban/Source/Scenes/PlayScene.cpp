@@ -10,8 +10,6 @@
 #include "Rendering/Renderer2D.h"
 #include <imgui.h>
 
-// Undo의 횟수를 제한하고 상단 중앙에 아이콘으로 표시
-// 우측 상단에 걸음 수 문자 출력
 // 리소스 최소화 정리
 
 namespace Sokoban
@@ -28,7 +26,7 @@ namespace Sokoban
 	bool PlayScene::Initialize()
 	{
 		{
-			const std::filesystem::path dir = "Assets/Textures/kenney_sokoban-pack/PNG/Default size";
+			const std::filesystem::path dir = "Assets/Textures/kenney_sokoban-pack/";
 			
 			m_player.SetFrameHandle(ePlayerDir::Down, 0, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_05.png"));
 			m_player.SetFrameHandle(ePlayerDir::Down, 1, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_06.png"));
@@ -45,6 +43,8 @@ namespace Sokoban
 			m_player.SetFrameHandle(ePlayerDir::Right, 0, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_17.png"));
 			m_player.SetFrameHandle(ePlayerDir::Right, 1, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_18.png"));
 			m_player.SetFrameHandle(ePlayerDir::Right, 2, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_19.png"));
+
+			m_lifeImage = Dive::TextureManager::Get().LoadTexture(dir / "playerFace_dark.png");
 		}
 
 		{
@@ -55,6 +55,8 @@ namespace Sokoban
 
 			LoadStage(0);
 		}
+
+		m_undoCount = 3;
 
 		return true;
 	}
@@ -68,6 +70,8 @@ namespace Sokoban
 	{
 		if (m_dialogType != eDialogType::None)
 			return;
+
+		m_elapsedTime += deltaTime;
 		
 		if (checkGameClear())
 		{
@@ -143,8 +147,6 @@ namespace Sokoban
 				m_gameContext.camera->GetProjectionMatrix()));
 
 		{
-			// 카메라가 1280x720 픽셀 단위 투영을 쓰면 tileSize를 64.0f 정도로,
-			// 카메라 ortho 범위를 ~20x11 월드 단위로 줄였다면 tileSize를 1.0f로 두면 됩니다.
 			constexpr float tileSize = 64.0f;
 
 			const float halfWidth = static_cast<float>(m_currentStage.size.x) * 0.5f;
@@ -198,8 +200,7 @@ namespace Sokoban
 			if (playerSprite != Dive::INVALID_TEXTURE_HANDLE)
 			{
 				const DirectX::XMFLOAT2 renderGridPos = m_player.GetRenderGridPos();
-				const float playerInvY = static_cast<float>(m_currentStage.size.y - 1) - m_currentStage.playerPos.y; //renderGridPos.y;
-				//const DirectX::XMFLOAT3 playerWorldPos = GetInterpolatedWorldPos(renderGridPos.x, playerInvY, -0.1f);
+				const float playerInvY = static_cast<float>(m_currentStage.size.y - 1) - m_currentStage.playerPos.y;
 				const DirectX::XMFLOAT3 playerPos = GetTileWorldPos(m_currentStage.playerPos.x, (int)playerInvY, -0.1f);
 
 				m_gameContext.renderer->DrawQuad(playerPos, { tileSize, tileSize }, playerSprite);
@@ -268,33 +269,127 @@ namespace Sokoban
 			auto srv = m_gameContext.renderer->GetShaderResourceView();
 			ImGui::Image((ImTextureID)srv, viewportSize);
 
-			// 좌측 상단 여백을 두고 커서 위치 지정 (윈도우 로컬 좌표 기준)
-			const float marginX = 24.0f;
-			const float marginY = 20.0f;
-			ImGui::SetCursorPos(ImVec2(marginX, marginY));
-
-			ImFont* stageFont = (m_gameContext.imgui != nullptr)
-				? m_gameContext.imgui->GetFont("bold_36") // 또는 HUD용 "bold_18"
-				: nullptr;
-
-			if (stageFont != nullptr)
+			// 좌측 상단 스테이지 래벨
 			{
-				ImGui::PushFont(stageFont);
+				const float marginX = 24.0f;
+				const float marginY = 20.0f;
+				ImGui::SetCursorPos(ImVec2(marginX, marginY));
+
+				ImFont* stageFont = (m_gameContext.imgui != nullptr)
+					? m_gameContext.imgui->GetFont("bold_36")
+					: nullptr;
+
+				if (stageFont != nullptr)
+				{
+					ImGui::PushFont(stageFont);
+				}
+
+				uint32_t level = m_stageLevel + 1;
+				if (static_cast<size_t>(level) < m_stages.size())
+				{
+					ImGui::Text("Stage %u", level);
+				}
+				else
+				{
+					ImGui::Text("Final Stage");
+				}
+
+				if (stageFont != nullptr)
+				{
+					ImGui::PopFont();
+				}
 			}
 
-			uint32_t level = m_stageLevel + 1;
-			if (static_cast<size_t>(level) < m_stages.size())
+			// 상단 중앙 경과 시간
 			{
-				ImGui::Text("Stage %u", level);
-			}
-			else
-			{
-				ImGui::Text("Final Stage");
+				const int elapsedSeconds = (m_elapsedTime > 0.0f)
+					? static_cast<int>(m_elapsedTime)
+					: 0;
+
+				char timerText[32] = {};
+				snprintf(timerText, sizeof(timerText), "%d", elapsedSeconds);
+
+				ImFont* timerFont = (m_gameContext.imgui != nullptr)
+					? m_gameContext.imgui->GetFont("bold_36")
+					: nullptr;
+
+				if (timerFont != nullptr)
+				{
+					ImGui::PushFont(timerFont);
+				}
+
+				ImVec2 textSize = ImGui::CalcTextSize(timerText);
+				const float centerX = (viewportSize.x - textSize.x) * 0.5f;
+				const float marginTop = 20.0f;
+
+				ImGui::SetCursorPos(ImVec2(centerX, marginTop));
+				ImGui::TextUnformatted(timerText);
+
+				if (timerFont != nullptr)
+				{
+					ImGui::PopFont();
+				}
 			}
 
-			if (stageFont != nullptr)
+			// 우측 상단 언두 카운트
 			{
-				ImGui::PopFont();
+				const float iconSize = 64.0f;
+				const float spacing = 8.0f;
+				const float marginRight = 24.0f;
+				const float marginTop = 20.0f;
+				const float rowGap = 8.0f;
+
+				if (m_undoCount > 0)
+				{
+					const float totalWidth = m_undoCount * iconSize + (m_undoCount - 1) * spacing;
+					const float startX = viewportSize.x - marginRight - totalWidth;
+
+					auto undoSrv = Dive::TextureManager::Get().GetTextureView(m_lifeImage);
+
+					for (int i = 0; i < m_undoCount; ++i)
+					{
+						float x = startX + i * (iconSize + spacing);
+						ImGui::SetCursorPos(ImVec2(x, marginTop));
+
+						if (i > 0)
+						{
+							ImGui::SameLine(0.0f, 0.0f);
+							ImGui::SetCursorPosX(x);
+						}
+
+						ImGui::Image((ImTextureID)undoSrv, ImVec2(iconSize, iconSize));
+					}
+				}
+			}
+
+			// 우측 하단 무브 카운트
+			{
+				char moveText[32] = {};
+				snprintf(moveText, sizeof(moveText), "Moves: %d", m_moveCount);
+
+				ImFont* moveFont = (m_gameContext.imgui != nullptr)
+					? m_gameContext.imgui->GetFont("default_36")
+					: nullptr;
+
+				if (moveFont != nullptr)
+				{
+					ImGui::PushFont(moveFont);
+				}
+
+				ImVec2 textSize = ImGui::CalcTextSize(moveText);
+				const float marginRight = 24.0f;
+				const float marginBottom = 20.0f;
+
+				const float moveX = viewportSize.x - marginRight - textSize.x;
+				const float moveY = viewportSize.y - marginBottom - textSize.y;
+
+				ImGui::SetCursorPos(ImVec2(moveX, moveY));
+				ImGui::TextUnformatted(moveText);
+
+				if (moveFont != nullptr)
+				{
+					ImGui::PopFont();
+				}
 			}
 		}
 
@@ -329,6 +424,8 @@ namespace Sokoban
 		{
 			return;
 		}
+
+		m_elapsedTime = 0.0f;
 
 		m_stageLevel = level;
 		m_currentStage = m_stages[level];
@@ -471,13 +568,18 @@ namespace Sokoban
 				return false;
 		}
 
+		m_totalElapsedTime += m_elapsedTime;
+		m_totalMoves += m_moveCount;
+
 		return true;
 	}
 
 	void PlayScene::undo()
 	{
-		if (m_recordStack.size() <= 1)
+		if (m_recordStack.size() <= 1 || m_undoCount <= 0)
 			return;
+
+		--m_undoCount;
 
 		m_recordStack.pop();
 
@@ -497,7 +599,7 @@ namespace Sokoban
 
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
 
-		ImVec2 windowSize = { 240.0f, 150.0f };
+		ImVec2 windowSize = { 240.0f, 200.0f };
 		ImGui::SetNextWindowSize(windowSize);
 		ImGui::SetNextWindowPos(
 			{
@@ -529,6 +631,14 @@ namespace Sokoban
 			{
 				m_dialogType = eDialogType::None;
 			}
+			
+			ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
+			if (ImGui::Button("Retry", ImVec2(buttonWidth, buttonHeight)))
+			{
+				m_dialogType = eDialogType::None;
+				m_retryCount++;
+				LoadStage(m_stageLevel);
+			}
 
 			ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
 			if (ImGui::Button("Exit", ImVec2(buttonWidth, buttonHeight)))
@@ -552,7 +662,7 @@ namespace Sokoban
 
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
 
-		ImVec2 windowSize = { 240.0f, 100.0f };
+		ImVec2 windowSize = { 240.0f, 155.0f };
 		ImGui::SetNextWindowSize(windowSize);
 		ImGui::SetNextWindowPos(
 			{
@@ -575,6 +685,11 @@ namespace Sokoban
 
 		if (ImGui::Begin("Stage Clear", nullptr, flags))
 		{
+			ImGui::Text("Elapsed Time: %ds", static_cast<int>(m_elapsedTime));
+			ImGui::Text("Move Count: %d", m_moveCount);
+
+			ImGui::Spacing();
+
 			float buttonWidth = 202.5f;
 			float buttonHeight = 39.0f;
 			float windowWidth = ImGui::GetWindowSize().x;
@@ -601,7 +716,7 @@ namespace Sokoban
 
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
 
-		ImVec2 windowSize = { 240.0f, 100.0f };
+		ImVec2 windowSize = { 240.0f, 250.0f };
 		ImGui::SetNextWindowSize(windowSize);
 		ImGui::SetNextWindowPos(
 			{
@@ -622,14 +737,23 @@ namespace Sokoban
 
 		ImGui::PushFont(m_gameContext.imgui->GetFont("default_18"));
 
-		if (ImGui::Begin("All Stage Clear", nullptr, flags))
+		if (ImGui::Begin("Congratulation", nullptr, flags))
 		{
+			ImGui::Text("All Stages Cleared");
+			ImGui::Spacing();
+			ImGui::Text("Total Elapsed Time: %ds", static_cast<int>(m_totalElapsedTime));
+			ImGui::Text("Total Moves: %d", m_totalMoves);
+			ImGui::Text("Life Count: %d", m_undoCount);
+			ImGui::Text("Retry Count: %d", m_retryCount);
+
+			ImGui::Spacing();
+
 			float buttonWidth = 202.5f;
 			float buttonHeight = 39.0f;
 			float windowWidth = ImGui::GetWindowSize().x;
 
 			ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
-			if (ImGui::Button("!!!Congratulation!!!", ImVec2(buttonWidth, buttonHeight)))
+			if (ImGui::Button("OK", ImVec2(buttonWidth, buttonHeight)))
 			{
 				m_dialogType = eDialogType::None;
 				m_gameContext.changeScene(eSceneType::Title);
