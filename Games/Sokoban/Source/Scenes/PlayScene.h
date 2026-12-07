@@ -9,14 +9,9 @@
 #include <stack>
 #include <array>
 
-namespace Dive
-{
-	class RenderTexture;
-}
-
 namespace Sokoban
 {
-	enum class eSpriteId : uint8_t
+	enum class eSpriteType : uint8_t
 	{
 		Wall,
 		Path,
@@ -57,12 +52,11 @@ namespace Sokoban
 		void RenderUI() override;
 
 		void LoadStage(int level);
-		void LoadStage(const std::string& filepath);
 
 		int FindCrateAt(int x, int y);
 
-		eSpriteId TileTypeToSpriteId(uint8_t) const;
-		Dive::TextureHandle GetTexture(eSpriteId id) const;
+		eSpriteType TileTypeToSpriteType(uint8_t) const;
+		Dive::TextureHandle GetTexture(eSpriteType id) const;
 
 	private:
 		void checkAndMovePlayer(int nextX, int nextY, int dx, int dy);
@@ -79,23 +73,18 @@ namespace Sokoban
 		int m_stageLevel = 0;
 		Stage m_currentStage;
 
-		int m_undoCount = 0;
-
-		int m_totalMoves = 0;
 		int m_moveCount = 0;
+		int m_totalMoves = 0;
+		uint8_t m_undoCount = 0;
+		int m_retryCount = 0;
+		float m_elapsedTime = 0.0f;
+		float m_totalElapsedTime = 0.0f;
 		std::stack<StateRecord> m_recordStack;
 
 		eDialogType m_dialogType = eDialogType::None;
-
-		std::array<Dive::TextureHandle, static_cast<size_t>(eSpriteId::Count)> m_sprites;
+		std::array<Dive::TextureHandle, static_cast<size_t>(eSpriteType::Count)> m_sprites;
+		Dive::TextureHandle m_lifeImage = Dive::INVALID_TEXTURE_HANDLE;
 
 		Player m_player;
-
-		Dive::TextureHandle m_lifeImage;
-
-		float m_elapsedTime = 0.0f;
-		float m_totalElapsedTime = 0.0f;
-
-		int m_retryCount = 0;
 	};
 }

@@ -110,14 +110,15 @@ namespace Sokoban
 				ImGui::SetCursorPosX(startX);
 				if (ImGui::Button("Load", ImVec2(buttonWidth, buttonHeight)))
 				{
+					m_gameContext.changeScene(eSceneType::Load);
 				}
-				/*
+				
 				ImGui::SetCursorPosX(startX);
 				if (ImGui::Button("Editor", ImVec2(buttonWidth, buttonHeight)))
 				{
-					m_gameContext.changeScene(eSceneType::Editor);
+					//m_gameContext.changeScene(eSceneType::Editor);
 				}
-				*/
+				
 				ImGui::SetCursorPosX(startX);
 				if (ImGui::Button("Quit", ImVec2(buttonWidth, buttonHeight)))
 				{

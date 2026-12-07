@@ -8,6 +8,7 @@ namespace Sokoban
 {
 	const std::filesystem::path dir = "Assets/Textures/kenney_sokoban-pack";
 
+	// 왜 네임스페이스로 했을까..
 	namespace TileType
 	{
 		constexpr uint8_t Empty = 0;
@@ -19,16 +20,15 @@ namespace Sokoban
 	{
 		DirectX::XMINT2 size;
 		std::vector<uint8_t> gridTiles;
+		DirectX::XMINT2 playerPos;
+		std::vector<DirectX::XMINT2> cratePosList;
+		std::vector<DirectX::XMINT2> goalPosList;
 
 		Dive::TextureHandle wall;
 		Dive::TextureHandle path;
 		Dive::TextureHandle crate;
 		Dive::TextureHandle goal;
 		Dive::TextureHandle activatedGoal;
-
-		DirectX::XMINT2 playerPos;
-		std::vector<DirectX::XMINT2> cratePosList;
-		std::vector<DirectX::XMINT2> goalPosList;
 	};
 
 	inline Stage LevelOne()

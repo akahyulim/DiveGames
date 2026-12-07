@@ -24,6 +24,7 @@ namespace Sokoban
 		None,
 		Title,
 		Play,
+		Load,
 		Editor,
 	};
 

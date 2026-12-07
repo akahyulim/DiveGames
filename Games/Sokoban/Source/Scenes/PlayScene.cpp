@@ -10,10 +10,12 @@
 #include "Rendering/Renderer2D.h"
 #include <imgui.h>
 
-// 리소스 최소화 정리
-
 namespace Sokoban
 {
+	namespace {
+		constexpr uint8_t DEFAULT_UNDO_COUNT = 3;
+	}
+
 	PlayScene::PlayScene(const GameContext& context)
 		: Scene(context)
 	{
@@ -25,6 +27,7 @@ namespace Sokoban
 
 	bool PlayScene::Initialize()
 	{
+		// 리소스 로드
 		{
 			const std::filesystem::path dir = "Assets/Textures/kenney_sokoban-pack/";
 			
@@ -47,6 +50,7 @@ namespace Sokoban
 			m_lifeImage = Dive::TextureManager::Get().LoadTexture(dir / "playerFace_dark.png");
 		}
 
+		// 스테이지 등록
 		{
 			m_stages.push_back(LevelOne());
 			m_stages.push_back(LevelTwo());
@@ -56,7 +60,7 @@ namespace Sokoban
 			LoadStage(0);
 		}
 
-		m_undoCount = 3;
+		m_undoCount = DEFAULT_UNDO_COUNT;
 
 		return true;
 	}
@@ -72,7 +76,10 @@ namespace Sokoban
 			return;
 
 		m_elapsedTime += deltaTime;
+
+		m_player.Update(deltaTime);
 		
+		// 게임 결과 판정
 		if (checkGameClear())
 		{
 			if (!m_stages.empty() &&
@@ -87,11 +94,10 @@ namespace Sokoban
 			}
 		}
 
-		auto input = m_gameContext.input;
-
-		m_player.Update(deltaTime);
-
+		// 입력처리
 		{
+			auto input = m_gameContext.input;
+
 			if (input->KeyDown(DIK_ESCAPE))
 			{
 				if (m_dialogType == eDialogType::None)
@@ -106,32 +112,35 @@ namespace Sokoban
 				return;
 			}
 
-			int dx = 0;
-			int dy = 0;
+			// 게임 진행 판정
+			{
+				int dx = 0;
+				int dy = 0;
 
-			if (input->KeyDown(DIK_LEFT) || input->KeyDown(DIK_A))
-			{
-				dx = -1;
-			}
-			else if (input->KeyDown(DIK_RIGHT) || input->KeyDown(DIK_D))
-			{
-				dx = 1;
-			}
-			else if (input->KeyDown(DIK_UP) || input->KeyDown(DIK_W))
-			{
-				dy = -1;
-			}
-			else if (input->KeyDown(DIK_DOWN) || input->KeyDown(DIK_S))
-			{
-				dy = 1;
-			}
+				if (input->KeyDown(DIK_LEFT) || input->KeyDown(DIK_A))
+				{
+					dx = -1;
+				}
+				else if (input->KeyDown(DIK_RIGHT) || input->KeyDown(DIK_D))
+				{
+					dx = 1;
+				}
+				else if (input->KeyDown(DIK_UP) || input->KeyDown(DIK_W))
+				{
+					dy = -1;
+				}
+				else if (input->KeyDown(DIK_DOWN) || input->KeyDown(DIK_S))
+				{
+					dy = 1;
+				}
 
-			if (dx != 0 || dy != 0)
-			{
-				int nextX = m_currentStage.playerPos.x + dx;
-				int nextY = m_currentStage.playerPos.y + dy;
+				if (dx != 0 || dy != 0)
+				{
+					int nextX = m_currentStage.playerPos.x + dx;
+					int nextY = m_currentStage.playerPos.y + dy;
 
-				checkAndMovePlayer(nextX, nextY, dx, dy);
+					checkAndMovePlayer(nextX, nextY, dx, dy);
+				}
 			}
 		}
 	}
@@ -168,13 +177,13 @@ namespace Sokoban
 					return DirectX::XMFLOAT3{ worldX, worldY, zOffset };
 				};
 
-			// Wall, Floor 그리기
+			// 벽, 통로 그리기
 			for (int y = 0; y < m_currentStage.size.y; ++y)
 			{
 				for (int x = 0; x < m_currentStage.size.x; ++x)
 				{
 					const uint8_t type = m_currentStage.gridTiles[y * m_currentStage.size.x + x];
-					const Dive::TextureHandle sprite = GetTexture(TileTypeToSpriteId(type));
+					const Dive::TextureHandle sprite = GetTexture(TileTypeToSpriteType(type));
 					if (sprite == Dive::INVALID_TEXTURE_HANDLE)
 						continue;
 
@@ -185,17 +194,18 @@ namespace Sokoban
 				}
 			}
 
-			if (m_sprites[static_cast<size_t>(eSpriteId::Goal)] != Dive::INVALID_TEXTURE_HANDLE)
+			// 목표지점 그리기
+			if (m_sprites[static_cast<size_t>(eSpriteType::Goal)] != Dive::INVALID_TEXTURE_HANDLE)
 			{
 				for (const auto& goalPos : m_currentStage.goalPosList)
 				{
 					const int crateInvY = m_currentStage.size.y - 1 - goalPos.y;
 					const DirectX::XMFLOAT3 pos = GetTileWorldPos(goalPos.x, crateInvY, -0.1f);
-					m_gameContext.renderer->DrawQuad(pos, { tileSize, tileSize }, m_sprites[static_cast<size_t>(eSpriteId::Goal)]);
+					m_gameContext.renderer->DrawQuad(pos, { tileSize, tileSize }, m_sprites[static_cast<size_t>(eSpriteType::Goal)]);
 				}
 			}
 
-			// 플레이어(보간 좌표 + 현재 3프레임 핸들) 그리기
+			// 플레이어 그리기
 			const Dive::TextureHandle playerSprite = m_player.GetCurrentHandle();
 			if (playerSprite != Dive::INVALID_TEXTURE_HANDLE)
 			{
@@ -206,17 +216,19 @@ namespace Sokoban
 				m_gameContext.renderer->DrawQuad(playerPos, { tileSize, tileSize }, playerSprite);
 			}
 
-			if (m_sprites[static_cast<size_t>(eSpriteId::Crate)] != Dive::INVALID_TEXTURE_HANDLE)
+			// 상자 그리기
+			if (m_sprites[static_cast<size_t>(eSpriteType::Crate)] != Dive::INVALID_TEXTURE_HANDLE)
 			{
 				for (const auto& cratePos : m_currentStage.cratePosList)
 				{
 					const int crateInvY = m_currentStage.size.y - 1 - cratePos.y;
 					const DirectX::XMFLOAT3 pos = GetTileWorldPos(cratePos.x, crateInvY, -0.1f);
-					m_gameContext.renderer->DrawQuad(pos, { tileSize, tileSize }, m_sprites[static_cast<size_t>(eSpriteId::Crate)]);
+					m_gameContext.renderer->DrawQuad(pos, { tileSize, tileSize }, m_sprites[static_cast<size_t>(eSpriteType::Crate)]);
 				}
 			}
 
-			if (m_sprites[static_cast<size_t>(eSpriteId::ActivatedGoal)] != Dive::INVALID_TEXTURE_HANDLE)
+			// 목표지점 활성화 그리기
+			if (m_sprites[static_cast<size_t>(eSpriteType::ActivatedGoal)] != Dive::INVALID_TEXTURE_HANDLE)
 			{
 				for (const auto& goalPos : m_currentStage.goalPosList)
 				{
@@ -226,7 +238,7 @@ namespace Sokoban
 						{
 							const int crateInvY = m_currentStage.size.y - 1 - goalPos.y;
 							const DirectX::XMFLOAT3 pos = GetTileWorldPos(goalPos.x, crateInvY, -0.1f);
-							m_gameContext.renderer->DrawQuad(pos, { tileSize, tileSize }, m_sprites[static_cast<size_t>(eSpriteId::ActivatedGoal)]);
+							m_gameContext.renderer->DrawQuad(pos, { tileSize, tileSize }, m_sprites[static_cast<size_t>(eSpriteType::ActivatedGoal)]);
 						}
 					}
 				}
@@ -430,12 +442,12 @@ namespace Sokoban
 		m_stageLevel = level;
 		m_currentStage = m_stages[level];
 
-		m_sprites[static_cast<size_t>(eSpriteId::Wall)] = m_currentStage.wall;
-		m_sprites[static_cast<size_t>(eSpriteId::Path)] = m_currentStage.path;
-		m_sprites[static_cast<size_t>(eSpriteId::Goal)] = m_currentStage.goal;
-		m_sprites[static_cast<size_t>(eSpriteId::ActivatedGoal)] = m_currentStage.activatedGoal;
-		m_sprites[static_cast<size_t>(eSpriteId::Crate)] = m_currentStage.crate;
-		m_sprites[static_cast<size_t>(eSpriteId::None)] = Dive::INVALID_TEXTURE_HANDLE;
+		m_sprites[static_cast<size_t>(eSpriteType::Wall)] = m_currentStage.wall;
+		m_sprites[static_cast<size_t>(eSpriteType::Path)] = m_currentStage.path;
+		m_sprites[static_cast<size_t>(eSpriteType::Goal)] = m_currentStage.goal;
+		m_sprites[static_cast<size_t>(eSpriteType::ActivatedGoal)] = m_currentStage.activatedGoal;
+		m_sprites[static_cast<size_t>(eSpriteType::Crate)] = m_currentStage.crate;
+		m_sprites[static_cast<size_t>(eSpriteType::None)] = Dive::INVALID_TEXTURE_HANDLE;
 
 		std::stack<StateRecord>().swap(m_recordStack);
 
@@ -447,10 +459,6 @@ namespace Sokoban
 
 		m_player.SetDirection(ePlayerDir::Down);
 		m_player.SnapToGrid(m_currentStage.playerPos);
-	}
-
-	void PlayScene::LoadStage(const std::string& filepath)
-	{
 	}
 
 	int PlayScene::FindCrateAt(int x, int y)
@@ -466,18 +474,18 @@ namespace Sokoban
 		return -1;
 	}
 
-	eSpriteId PlayScene::TileTypeToSpriteId(uint8_t tileType) const
+	eSpriteType PlayScene::TileTypeToSpriteType(uint8_t tileType) const
 	{
 		switch (tileType)
 		{
-		case TileType::Wall:	return eSpriteId::Wall;
-		case TileType::Floor:	return eSpriteId::Path;
+		case TileType::Wall:	return eSpriteType::Wall;
+		case TileType::Floor:	return eSpriteType::Path;
 		case TileType::Empty:
-		default:				return eSpriteId::None;
+		default:				return eSpriteType::None;
 		}
 	}
 
-	Dive::TextureHandle PlayScene::GetTexture(eSpriteId id) const
+	Dive::TextureHandle PlayScene::GetTexture(eSpriteType id) const
 	{
 		return m_sprites[static_cast<size_t>(id)];
 	}

@@ -10,6 +10,7 @@
 #include "Utilities/Timer.h"
 #include "Scenes/TitleScene.h"
 #include "Scenes/PlayScene.h"
+#include "Scenes/LoadScene.h"
 #include "Scenes/EditorScene.h"
 
 namespace Sokoban
@@ -222,6 +223,9 @@ namespace Sokoban
 			break;
 		case eSceneType::Play:
 			m_currentScene = std::make_unique<PlayScene>(context);
+			break;
+		case eSceneType::Load:
+			m_currentScene = std::make_unique<LoadScene>(context);
 			break;
 		case eSceneType::Editor:
 			m_currentScene = std::make_unique<EditorScene>(context);
