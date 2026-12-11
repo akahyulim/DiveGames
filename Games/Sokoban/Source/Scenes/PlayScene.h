@@ -9,6 +9,11 @@
 #include <stack>
 #include <array>
 
+namespace Dive
+{
+	class Sound;
+}
+
 namespace Sokoban
 {
 	enum class eSpriteType : uint8_t
@@ -86,5 +91,10 @@ namespace Sokoban
 		Dive::TextureHandle m_lifeImage = Dive::INVALID_TEXTURE_HANDLE;
 
 		Player m_player;
+		const Dive::Sound* m_slideSound = nullptr;
+		// match sound
+		// stage clear sound
+		// all stage clear sound
+		// pause sound
 	};
 }

@@ -7,6 +7,8 @@
 #include "Rendering/Renderer2D.h"
 #include "ImGui/ImGuiManager.h"
 #include "Input/Input.h"
+#include "Audio/Audio.h"
+#include "Audio/Sound.h"
 #include "Utilities/Timer.h"
 #include "Scenes/TitleScene.h"
 #include "Scenes/PlayScene.h"
@@ -28,8 +30,15 @@ namespace Sokoban
 		}
 	}
 
-	Sokoban::Sokoban() = default;
-	Sokoban::~Sokoban() = default;
+	Sokoban::Sokoban()
+	{
+		CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+	}
+
+	Sokoban::~Sokoban()
+	{
+		CoUninitialize();
+	}
 
 	bool Sokoban::Setup()
 	{
@@ -58,6 +67,14 @@ namespace Sokoban
 
 		m_renderer = std::make_unique<Dive::Renderer2D>(m_graphics.get());
 		m_input = std::make_unique<Dive::Input>(m_window->GetWindowHandle());
+		
+		m_audio = std::make_unique<Dive::Audio>();
+		if (!m_audio->Initialize())
+		{
+			DV_LOG(Sokoban, err, "Failed to initialize Audio.");
+			return false;
+		}
+
 		m_timer = std::make_unique<Dive::Timer>();
 
 		if (!m_imgui || !m_renderer || !m_input || !m_timer)
@@ -86,6 +103,7 @@ namespace Sokoban
 		context.window = m_window.get();
 		context.renderer = m_renderer.get();
 		context.input = m_input.get();
+		context.audio = m_audio.get();
 		context.imgui = m_imgui.get();
 		context.changeScene = [this](eSceneType next) { this->ChangeScene(next); };
 
@@ -109,6 +127,11 @@ namespace Sokoban
 		if (m_imgui)
 		{
 			m_imgui.reset();
+		}
+
+		if (m_audio)
+		{
+			m_audio.reset();
 		}
 
 		if (m_input)
@@ -160,9 +183,11 @@ namespace Sokoban
 			m_timer->Tick();
 			m_input->Update();
 
-			ProcessSceneChange();
+			auto deltaTime = m_timer->GetDeltaTime();
 
-			if (m_currentScene) m_currentScene->Update(m_timer->GetDeltaTime());
+			ProcessSceneChange(deltaTime);
+
+			if (m_currentScene) m_currentScene->Update(deltaTime);
 
 			{
 				m_camera.SetOrthographic(
@@ -171,20 +196,29 @@ namespace Sokoban
 					0.1f, 
 					100.0f
 				);
-			}
+				
+				m_renderer->BeginScene(
+					DirectX::XMMatrixTranspose(
+						m_camera.GetViewMatrix() *
+						m_camera.GetProjectionMatrix())
+				);
 
-			// 현재 Scene마다 각각의 rt를 사용하고 있다.
-			// 이는 하나를 돌려쓰도록 이 곳에서 Begin/End로 감싸야한다.
-			if (m_currentScene) m_currentScene->Render();
+				if (m_currentScene) m_currentScene->Render();
+
+				m_renderer->EndScene();
+			}
 
 			m_graphics->ClearBackbuffer();
 			m_graphics->SetBackbuffer();
 
-			m_imgui->Begin();
+			if (m_imgui->IsVisible())
 			{
-				if (m_currentScene) m_currentScene->RenderUI();
+				m_imgui->Begin();
+				{
+					if (m_currentScene) m_currentScene->RenderUI();
+				}
+				m_imgui->End();
 			}
-			m_imgui->End();
 
 			m_graphics->SwapBuffers();
 		}
@@ -200,11 +234,12 @@ namespace Sokoban
 		m_isSceneChangeRequested = true;
 	}
 
-	void Sokoban::ProcessSceneChange()
+	void Sokoban::ProcessSceneChange(float deltaTime)
 	{
 		if (!m_isSceneChangeRequested)
 			return;
 
+		m_currentScene->Cleanup();
 		m_currentScene.reset();
 
 		GameContext context;
@@ -213,6 +248,7 @@ namespace Sokoban
 		context.window = m_window.get();
 		context.renderer = m_renderer.get();
 		context.input = m_input.get();
+		context.audio = m_audio.get();
 		context.imgui = m_imgui.get();
 		context.changeScene = [this](eSceneType next) { this->ChangeScene(next); };
 

@@ -11,6 +11,7 @@ namespace Dive
 	class Graphics;
 	class Renderer2D;
 	class Input;
+	class Audio;
 	class ImGuiManager;
 	class Timer;
 }
@@ -37,6 +38,7 @@ namespace Sokoban
 		Dive::Window* window = nullptr;
 		Dive::Renderer2D* renderer = nullptr;
 		Dive::Input* input = nullptr;
+		Dive::Audio* audio = nullptr;
 		Dive::ImGuiManager* imgui = nullptr;
 
 		std::function<void(eSceneType)> changeScene;
@@ -57,11 +59,9 @@ namespace Sokoban
 		int Run();
 
 		void ChangeScene(eSceneType type);
-		void ProcessSceneChange();
+		void ProcessSceneChange(float deltaTime);
 		
 		void OnWindowEvent(const Dive::WindowEventData& data);
-
-	private:
 
 	private:
 		std::unique_ptr<Dive::Window> m_window;
@@ -69,6 +69,7 @@ namespace Sokoban
 		std::unique_ptr<Dive::ImGuiManager> m_imgui;
 		std::unique_ptr<Dive::Renderer2D> m_renderer;
 		std::unique_ptr<Dive::Input> m_input;
+		std::unique_ptr<Dive::Audio> m_audio;
 		std::unique_ptr<Dive::Timer> m_timer;
 
 		std::unique_ptr<Scene> m_currentScene;

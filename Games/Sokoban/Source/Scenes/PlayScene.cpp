@@ -8,6 +8,9 @@
 #include "Input/Input.h"
 #include "Core/LogManager.h"
 #include "Rendering/Renderer2D.h"
+#include "Audio/Audio.h"
+#include "Audio/Sound.h"
+#include "Audio/SoundManager.h"
 #include <imgui.h>
 
 namespace Sokoban
@@ -48,10 +51,16 @@ namespace Sokoban
 			m_player.SetFrameHandle(ePlayerDir::Right, 2, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_19.png"));
 
 			m_lifeImage = Dive::TextureManager::Get().LoadTexture(dir / "playerFace_dark.png");
+
+			auto bgm = Dive::SoundManager::Get().LoadFromFile("Assets/Sounds/bgm.wav");
+			m_gameContext.audio->PlayBgm(bgm);
+			m_slideSound = Dive::SoundManager::Get().LoadFromFile("Assets/Sounds/slide.wav");
 		}
 
 		// 스테이지 등록
 		{
+			m_player.SetAudio(m_gameContext.audio);
+
 			m_stages.push_back(LevelOne());
 			m_stages.push_back(LevelTwo());
 			m_stages.push_back(LevelThree());
@@ -68,6 +77,7 @@ namespace Sokoban
 	void PlayScene::Cleanup()
 	{
 		m_stages.clear();
+		m_gameContext.audio->StopBgm();
 	}
 
 	void PlayScene::Update(float deltaTime)
@@ -147,105 +157,97 @@ namespace Sokoban
 
 	void PlayScene::Render()
 	{
-		if (m_gameContext.renderer == nullptr || m_gameContext.camera == nullptr)
+		auto renderer = m_gameContext.renderer;
+		if (renderer == nullptr)
 			return;
 
-		m_gameContext.renderer->BeginScene(
-			DirectX::XMMatrixTranspose(
-				m_gameContext.camera->GetViewMatrix() *
-				m_gameContext.camera->GetProjectionMatrix()));
+		constexpr float tileSize = 64.0f;
 
+		const float halfWidth = static_cast<float>(m_currentStage.size.x) * 0.5f;
+		const float halfHeight = static_cast<float>(m_currentStage.size.y) * 0.5f;
+
+		// 스테이지 전체가 (0, 0) 중심에 오도록 2D(XY) 평면 좌표 계산
+		auto GetTileWorldPos = [halfWidth, halfHeight, tileSize](int x, int invertedY, float zOffset)
+			{
+				const float worldX = (static_cast<float>(x) - halfWidth + 0.5f) * tileSize;
+				const float worldY = (static_cast<float>(invertedY) - halfHeight + 0.5f) * tileSize;
+				return DirectX::XMFLOAT3{ worldX, worldY, zOffset };
+			};
+
+		// 보간된 실수 격자(gridX, invertedGridY) 기준 월드 좌표 계산
+		auto GetInterpolatedWorldPos = [halfWidth, halfHeight, tileSize](float gridX, float invertedGridY, float zOffset)
+			{
+				const float worldX = (gridX - halfWidth + 0.5f) * tileSize;
+				const float worldY = (invertedGridY - halfHeight + 0.5f) * tileSize;
+				return DirectX::XMFLOAT3{ worldX, worldY, zOffset };
+			};
+
+		// 벽, 통로 그리기
+		for (int y = 0; y < m_currentStage.size.y; ++y)
 		{
-			constexpr float tileSize = 64.0f;
-
-			const float halfWidth = static_cast<float>(m_currentStage.size.x) * 0.5f;
-			const float halfHeight = static_cast<float>(m_currentStage.size.y) * 0.5f;
-
-			// 스테이지 전체가 (0, 0) 중심에 오도록 2D(XY) 평면 좌표 계산
-			auto GetTileWorldPos = [halfWidth, halfHeight, tileSize](int x, int invertedY, float zOffset)
-				{
-					const float worldX = (static_cast<float>(x) - halfWidth + 0.5f) * tileSize;
-					const float worldY = (static_cast<float>(invertedY) - halfHeight + 0.5f) * tileSize;
-					return DirectX::XMFLOAT3{ worldX, worldY, zOffset };
-				};
-
-			// 보간된 실수 격자(gridX, invertedGridY) 기준 월드 좌표 계산
-			auto GetInterpolatedWorldPos = [halfWidth, halfHeight, tileSize](float gridX, float invertedGridY, float zOffset)
-				{
-					const float worldX = (gridX - halfWidth + 0.5f) * tileSize;
-					const float worldY = (invertedGridY - halfHeight + 0.5f) * tileSize;
-					return DirectX::XMFLOAT3{ worldX, worldY, zOffset };
-				};
-
-			// 벽, 통로 그리기
-			for (int y = 0; y < m_currentStage.size.y; ++y)
+			for (int x = 0; x < m_currentStage.size.x; ++x)
 			{
-				for (int x = 0; x < m_currentStage.size.x; ++x)
-				{
-					const uint8_t type = m_currentStage.gridTiles[y * m_currentStage.size.x + x];
-					const Dive::TextureHandle sprite = GetTexture(TileTypeToSpriteType(type));
-					if (sprite == Dive::INVALID_TEXTURE_HANDLE)
-						continue;
+				const uint8_t type = m_currentStage.gridTiles[y * m_currentStage.size.x + x];
+				const Dive::TextureHandle sprite = GetTexture(TileTypeToSpriteType(type));
+				if (sprite == Dive::INVALID_TEXTURE_HANDLE)
+					continue;
 
-					const int invertedY = m_currentStage.size.y - 1 - y;
-					const DirectX::XMFLOAT3 pos = GetTileWorldPos(x, invertedY, 0.0f);
+				const int invertedY = m_currentStage.size.y - 1 - y;
+				const DirectX::XMFLOAT3 pos = GetTileWorldPos(x, invertedY, 0.0f);
 
-					m_gameContext.renderer->DrawQuad(pos, {tileSize, tileSize}, sprite);
-				}
+				renderer->DrawQuad(pos, {tileSize, tileSize}, sprite);
 			}
+		}
 
-			// 목표지점 그리기
-			if (m_sprites[static_cast<size_t>(eSpriteType::Goal)] != Dive::INVALID_TEXTURE_HANDLE)
+		// 목표지점 그리기
+		if (m_sprites[static_cast<size_t>(eSpriteType::Goal)] != Dive::INVALID_TEXTURE_HANDLE)
+		{
+			for (const auto& goalPos : m_currentStage.goalPosList)
 			{
-				for (const auto& goalPos : m_currentStage.goalPosList)
-				{
-					const int crateInvY = m_currentStage.size.y - 1 - goalPos.y;
-					const DirectX::XMFLOAT3 pos = GetTileWorldPos(goalPos.x, crateInvY, -0.1f);
-					m_gameContext.renderer->DrawQuad(pos, { tileSize, tileSize }, m_sprites[static_cast<size_t>(eSpriteType::Goal)]);
-				}
+				const int crateInvY = m_currentStage.size.y - 1 - goalPos.y;
+				const DirectX::XMFLOAT3 pos = GetTileWorldPos(goalPos.x, crateInvY, -0.1f);
+				renderer->DrawQuad(pos, { tileSize, tileSize }, m_sprites[static_cast<size_t>(eSpriteType::Goal)]);
 			}
+		}
 
-			// 플레이어 그리기
-			const Dive::TextureHandle playerSprite = m_player.GetCurrentHandle();
-			if (playerSprite != Dive::INVALID_TEXTURE_HANDLE)
+		// 플레이어 그리기
+		const Dive::TextureHandle playerSprite = m_player.GetCurrentHandle();
+		if (playerSprite != Dive::INVALID_TEXTURE_HANDLE)
+		{
+			const DirectX::XMFLOAT2 renderGridPos = m_player.GetRenderGridPos();
+			const float playerInvY = static_cast<float>(m_currentStage.size.y - 1) - m_currentStage.playerPos.y;
+			const DirectX::XMFLOAT3 playerPos = GetTileWorldPos(m_currentStage.playerPos.x, (int)playerInvY, -0.1f);
+
+			renderer->DrawQuad(playerPos, { tileSize, tileSize }, playerSprite);
+		}
+
+		// 상자 그리기
+		if (m_sprites[static_cast<size_t>(eSpriteType::Crate)] != Dive::INVALID_TEXTURE_HANDLE)
+		{
+			for (const auto& cratePos : m_currentStage.cratePosList)
 			{
-				const DirectX::XMFLOAT2 renderGridPos = m_player.GetRenderGridPos();
-				const float playerInvY = static_cast<float>(m_currentStage.size.y - 1) - m_currentStage.playerPos.y;
-				const DirectX::XMFLOAT3 playerPos = GetTileWorldPos(m_currentStage.playerPos.x, (int)playerInvY, -0.1f);
-
-				m_gameContext.renderer->DrawQuad(playerPos, { tileSize, tileSize }, playerSprite);
+				const int crateInvY = m_currentStage.size.y - 1 - cratePos.y;
+				const DirectX::XMFLOAT3 pos = GetTileWorldPos(cratePos.x, crateInvY, -0.1f);
+				renderer->DrawQuad(pos, { tileSize, tileSize }, m_sprites[static_cast<size_t>(eSpriteType::Crate)]);
 			}
+		}
 
-			// 상자 그리기
-			if (m_sprites[static_cast<size_t>(eSpriteType::Crate)] != Dive::INVALID_TEXTURE_HANDLE)
+		// 목표지점 활성화 그리기
+		if (m_sprites[static_cast<size_t>(eSpriteType::ActivatedGoal)] != Dive::INVALID_TEXTURE_HANDLE)
+		{
+			for (const auto& goalPos : m_currentStage.goalPosList)
 			{
 				for (const auto& cratePos : m_currentStage.cratePosList)
 				{
-					const int crateInvY = m_currentStage.size.y - 1 - cratePos.y;
-					const DirectX::XMFLOAT3 pos = GetTileWorldPos(cratePos.x, crateInvY, -0.1f);
-					m_gameContext.renderer->DrawQuad(pos, { tileSize, tileSize }, m_sprites[static_cast<size_t>(eSpriteType::Crate)]);
-				}
-			}
-
-			// 목표지점 활성화 그리기
-			if (m_sprites[static_cast<size_t>(eSpriteType::ActivatedGoal)] != Dive::INVALID_TEXTURE_HANDLE)
-			{
-				for (const auto& goalPos : m_currentStage.goalPosList)
-				{
-					for (const auto& cratePos : m_currentStage.cratePosList)
+					if (goalPos.x == cratePos.x && goalPos.y == cratePos.y)
 					{
-						if (goalPos.x == cratePos.x && goalPos.y == cratePos.y)
-						{
-							const int crateInvY = m_currentStage.size.y - 1 - goalPos.y;
-							const DirectX::XMFLOAT3 pos = GetTileWorldPos(goalPos.x, crateInvY, -0.1f);
-							m_gameContext.renderer->DrawQuad(pos, { tileSize, tileSize }, m_sprites[static_cast<size_t>(eSpriteType::ActivatedGoal)]);
-						}
+						const int crateInvY = m_currentStage.size.y - 1 - goalPos.y;
+						const DirectX::XMFLOAT3 pos = GetTileWorldPos(goalPos.x, crateInvY, -0.1f);
+						renderer->DrawQuad(pos, { tileSize, tileSize }, m_sprites[static_cast<size_t>(eSpriteType::ActivatedGoal)]);
 					}
 				}
 			}
 		}
-
-		m_gameContext.renderer->EndScene();
 	}
 
 	void PlayScene::RenderUI()
@@ -528,6 +530,8 @@ namespace Sokoban
 
 			m_currentStage.cratePosList[crateIndex].x = nextCrateX;
 			m_currentStage.cratePosList[crateIndex].y = nextCrateY;
+
+			m_gameContext.audio->PlaySfx(m_slideSound);
 		}
 
 		const DirectX::XMINT2 prevPos = m_currentStage.playerPos;

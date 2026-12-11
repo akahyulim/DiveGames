@@ -37,6 +37,9 @@
     <Filter Include="Shaders\2D">
       <UniqueIdentifier>{31440428-fba3-4dbd-900f-e5693294e8ab}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Audio">
+      <UniqueIdentifier>{ec5a8958-2fdf-48ba-89cc-d9ddc01b1665}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\Utilities\Delegate.h">
@@ -153,6 +156,15 @@
     <ClInclude Include="..\Vendor\ImGuizmo\src\ImGuizmo.h">
       <Filter>Vendor\ImGuizmo</Filter>
     </ClInclude>
+    <ClInclude Include="include\Audio\Audio.h">
+      <Filter>Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="include\Audio\Sound.h">
+      <Filter>Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="include\Audio\SoundManager.h">
+      <Filter>Audio</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Utilities\StringUtils.cpp">
@@ -238,6 +250,15 @@
     </ClCompile>
     <ClCompile Include="..\Vendor\ImGuizmo\src\ImGuizmo.cpp">
       <Filter>Vendor\ImGuizmo</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Audio\Audio.cpp">
+      <Filter>Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Audio\Sound.cpp">
+      <Filter>Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Audio\SoundManager.cpp">
+      <Filter>Audio</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

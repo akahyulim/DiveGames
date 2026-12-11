@@ -1,9 +1,17 @@
 #include "Player.h"
 #include "Graphics/TextureManager.h"
+#include "Audio/Audio.h"
+#include "Audio/SoundManager.h"
 #include <algorithm>
+#include <assert.h>
 
 namespace Sokoban
 {
+	Player::Player()
+	{
+		m_moveSound = Dive::SoundManager::Get().LoadFromFile("Assets/Sounds/step.wav");
+	}
+
 	void Player::SetFrameHandle(ePlayerDir dir, int frame, Dive::TextureHandle handle)
 	{
 		const int d = std::clamp(static_cast<int>(dir), 0, DirCount - 1);
@@ -45,6 +53,11 @@ namespace Sokoban
 		m_animFrame = m_stepToggle ? 1 : 2;
 	
 		m_isMoving = true;
+
+		if (m_audio && m_moveSound)
+		{
+			m_audio->PlaySfx(m_moveSound);
+		}
 	}
 
 	void Player::SnapToGrid(const DirectX::XMINT2& gridPos)
@@ -101,5 +114,11 @@ namespace Sokoban
 		const int d = std::clamp(static_cast<int>(m_dir), 0, DirCount - 1);
 		const int f = std::clamp(m_animFrame, 0, FrameCount - 1);
 		return m_frames[static_cast<size_t>(d * FrameCount + f)];
+	}
+
+	void Player::SetAudio(Dive::Audio* audio)
+	{
+		assert(audio != nullptr);
+		m_audio = audio;
 	}
 }

@@ -1,7 +1,11 @@
 #include "TitleScene.h"
 #include "Core/Window.h"
+#include "Core/Common.h"
 #include "ImGui/ImGuiManager.h"
 #include "Rendering/Renderer2D.h"
+#include "Audio/Audio.h"
+#include "Audio/Sound.h"
+#include "Audio/SoundManager.h"
 #include <imgui.h>
 
 namespace Sokoban
@@ -25,11 +29,16 @@ namespace Sokoban
 
 		m_size = Dive::TextureManager::Get().GetSize(m_hTitle);
 
+		auto bgm = Dive::SoundManager::Get().LoadFromFile("Assets/Sounds/title.wav");
+		m_gameContext.audio->PlayBgm(bgm);
+		//m_menuSelectSound = Dive::SoundManager::Get().LoadFromFile("");
+
 		return true;
 	}
 	
 	void TitleScene::Cleanup()
 	{
+		m_gameContext.audio->StopBgm();
 	}
 	
 	void TitleScene::Update(float deltaTime)
@@ -39,20 +48,11 @@ namespace Sokoban
 	void TitleScene::Render()
 	{
 		auto renderer = m_gameContext.renderer;
-		auto camera = m_gameContext.camera;
-
-		if (renderer == nullptr || camera == nullptr)
+		
+		if (renderer == nullptr)
 			return;
 
-		renderer->BeginScene(
-			DirectX::XMMatrixTranspose(
-				camera->GetViewMatrix() *
-				camera->GetProjectionMatrix())
-		);
-
 		renderer->DrawQuad({ 0.0f, 100.0f }, { (float)m_size.x, (float)m_size.y }, m_hTitle);
-
-		renderer->EndScene();
 	}
 	
 	void TitleScene::RenderUI()
@@ -104,24 +104,28 @@ namespace Sokoban
 				ImGui::SetCursorPos({ startX, startY });
 				if (ImGui::Button("Start", ImVec2(buttonWidth, buttonHeight)))
 				{
+					m_gameContext.audio->PlaySfx(m_menuSelectSound);
 					m_gameContext.changeScene(eSceneType::Play);
 				}
 	
 				ImGui::SetCursorPosX(startX);
 				if (ImGui::Button("Load", ImVec2(buttonWidth, buttonHeight)))
 				{
+					m_gameContext.audio->PlaySfx(m_menuSelectSound);
 					m_gameContext.changeScene(eSceneType::Load);
 				}
 				
 				ImGui::SetCursorPosX(startX);
 				if (ImGui::Button("Editor", ImVec2(buttonWidth, buttonHeight)))
 				{
-					//m_gameContext.changeScene(eSceneType::Editor);
+					m_gameContext.audio->PlaySfx(m_menuSelectSound);
+					m_gameContext.changeScene(eSceneType::Editor);
 				}
 				
 				ImGui::SetCursorPosX(startX);
 				if (ImGui::Button("Quit", ImVec2(buttonWidth, buttonHeight)))
 				{
+					m_gameContext.audio->PlaySfx(m_menuSelectSound);
 					m_gameContext.window->Close();
 				}
 

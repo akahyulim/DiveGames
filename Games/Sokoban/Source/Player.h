@@ -4,7 +4,10 @@
 
 namespace Dive
 {
+	// 이거 바꾸라고 했던 것 같다.
 	using TextureHandle = uint64_t;
+	class Audio;
+	class Sound;
 }
 
 namespace Sokoban
@@ -25,6 +28,9 @@ namespace Sokoban
 		static constexpr int TotalFrames = DirCount * FrameCount;
 
 	public:
+		Player();
+		~Player() = default;
+
 		void SetFrameHandle(ePlayerDir dir, int frame, Dive::TextureHandle handle);
 		void SetDirection(ePlayerDir dir);
 		void SetMoveDuration(float durationSeconds);
@@ -41,6 +47,8 @@ namespace Sokoban
 		DirectX::XMFLOAT2 GetRenderGridPos() const;
 		Dive::TextureHandle GetCurrentHandle() const;
 
+		void SetAudio(Dive::Audio* audio);
+
 	private:
 		std::array<Dive::TextureHandle, TotalFrames> m_frames{};
 
@@ -56,5 +64,8 @@ namespace Sokoban
 		DirectX::XMINT2 m_targetGridPos{ 0, 0 };
 
 		bool m_stepToggle = false;
+
+		Dive::Audio* m_audio = nullptr;
+		const Dive::Sound* m_moveSound = nullptr;
 	};
 }
