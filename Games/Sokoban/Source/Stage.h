@@ -212,4 +212,273 @@ namespace Sokoban
 
 		return stage;
 	}
+
+	inline Stage LevelFive()
+	{
+		Stage stage;
+		stage.size = { 19, 11 };
+
+		stage.gridTiles =
+		{
+			0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+			0, 0, 0, 0, 1, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+			0, 0, 0, 0, 1, 2, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+			0, 0, 1, 1, 1, 2, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+			0, 0, 1, 2, 2, 2, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+			1, 1, 1, 2, 1, 2, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+			1, 2, 2, 2, 1, 2, 1, 1, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1,
+			1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1,
+			1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 2, 1, 1, 2, 2, 2, 2, 1,
+			0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+			0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+		};
+
+		stage.goalPosList =
+		{
+			{16, 6},	{17, 6},
+			{16, 7},	{17, 7},
+			{16, 8},	{17, 8}
+		};
+		stage.cratePosList =
+		{
+			{2, 7},
+			{5, 2}, {5, 4}, {5, 7},
+			{7, 3}, {7, 4}
+		};
+		stage.playerPos = { 11, 8 };
+
+		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
+		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
+		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
+		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
+		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
+
+		return stage;
+	}
+
+	inline Stage LevelSix()
+	{
+		Stage stage;
+		stage.size = { 14, 10 };
+
+		stage.gridTiles =
+		{
+			1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0,
+			1, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 1, 1, 1,
+			1, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 1,
+			1, 2, 2, 2, 2, 1, 2, 1, 1, 1, 1, 2, 2, 1,
+			1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 1,
+			1, 2, 2, 2, 2, 1, 2, 1, 2, 2, 2, 2, 1, 1,
+			1, 1, 1, 1, 1, 1, 2, 1, 1, 2, 2, 2, 2, 1,
+			0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1,
+			0, 0, 1, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 1,
+			0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+		};
+
+		stage.goalPosList =
+		{
+			{1, 1}, {2, 1},
+			{1, 2}, {2, 2},
+			{1, 3}, {2, 3},
+			{1, 4}, {2, 4},
+			{1, 5}, {2, 5},
+		};
+		stage.cratePosList =
+		{
+			{4, 7}, {6, 3}, {7, 2}, {7, 7}, {9, 6},
+			{9, 7}, {10, 2}, {10, 5}, {11, 6}, {11, 7}
+		};
+		stage.playerPos = { 7, 4 };
+
+		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
+		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
+		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
+		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
+		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
+
+		return stage;
+	}
+
+	inline Stage LevelSeven()
+	{
+		Stage stage;
+		stage.size = { 17, 10 };
+
+		stage.gridTiles =
+		{
+			0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0,
+			0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 1, 0,
+			0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 1, 2, 2, 1, 1, 0,
+			0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 1, 0, 0,
+			0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 2, 1, 0, 0,
+			1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 2, 1, 1, 1,
+			1, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2, 2, 2, 1,
+			1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1,
+			1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+			1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+		};
+
+		stage.goalPosList =
+		{
+			{1, 6}, {1, 8}, {2, 6}, {2, 7}, {2, 8},
+			{3, 6}, {3, 7}, {3, 8}, {4, 6}, {4, 7}, {4, 8}
+		};
+		stage.cratePosList =
+		{
+			{9, 7}, {10, 2}, {10, 3}, {10, 4}, {10, 5}, {10, 6},
+			{12, 2}, {12, 4}, {12, 7}, {13, 3}, {13, 6}
+		};
+		stage.playerPos = { 14, 1 };
+
+		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
+		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
+		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
+		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
+		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
+
+		return stage;
+	}
+
+	inline Stage LevelEight()
+	{
+		Stage stage;
+		stage.size = { 12, 11 };
+
+		stage.gridTiles =
+		{
+			1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 0,
+			1, 2, 2, 2, 2, 1, 0, 1, 1, 2, 1, 1,
+			1, 2, 2, 2, 2, 1, 1, 1, 2, 2, 2, 1,
+			1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1,
+			1, 2, 2, 2, 2, 1, 2, 1, 2, 2, 2, 1,
+			1, 2, 2, 1, 1, 1, 2, 1, 2, 2, 2, 1,
+			1, 1, 1, 1, 2, 2, 2, 1, 2, 2, 2, 1,
+			0, 0, 0, 1, 2, 2, 2, 1, 2, 2, 2, 1,
+			0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 1,
+			0, 0, 0, 1, 2, 2, 1, 1, 2, 2, 2, 1,
+			0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+		};
+
+		stage.goalPosList =
+		{
+			{1, 1}, {1, 2}, {1, 3}, {1, 4}, {1, 5},
+			{2, 1}, {2, 2}, {2, 3}, {2, 4}, {2, 5}
+		};
+		stage.cratePosList =
+		{
+			{5, 6}, {5, 8}, {6, 7}, {8, 3}, {8, 6}, {8, 8},
+			{9, 3}, {9, 4}, {9, 5}, {9, 7}
+		};
+		stage.playerPos = { 9, 1 };
+
+		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
+		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
+		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
+		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
+		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
+
+		return stage;
+	}
+
+	inline Stage LevelNine()
+	{
+		Stage stage;
+		stage.size = { 13, 12 };
+
+		stage.gridTiles =
+		{
+			0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0,
+			0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 1,
+			1, 1, 2, 1, 2, 2, 1, 1, 2, 2, 2, 2, 1,
+			1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1,
+			1, 2, 2, 2, 2, 2, 1, 1, 1, 2, 2, 2, 1,
+			1, 1, 1, 2, 1, 1, 1, 1, 1, 2, 1, 1, 1,
+			1, 2, 2, 2, 2, 1, 1, 1, 2, 2, 2, 1, 0,
+			1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0,
+			1, 2, 2, 2, 2, 1, 1, 1, 2, 2, 2, 1, 0,
+			1, 2, 2, 2, 2, 1, 0, 1, 2, 2, 2, 1, 0,
+			1, 2, 2, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0,
+			1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+		};
+
+		stage.goalPosList =
+		{
+			{8, 7}, {8, 8}, {8, 9},
+			{9, 6}, {9, 7}, {9, 8}, {9, 9},
+			{10, 6}, {10, 7}, {10, 8}, {10, 9},
+		};
+		stage.cratePosList =
+		{
+			{2, 6}, {2, 7}, {2, 9},
+			{3, 4}, {3, 9},
+			{4, 7},
+			{5, 3},
+			{6, 7},
+			{9, 2}, {9, 5},
+			{10, 2}
+		};
+		stage.playerPos = { 5, 2 };
+
+		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
+		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
+		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
+		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
+		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
+
+		return stage;
+	}
+
+	inline Stage LevelTen()
+	{
+		Stage stage;
+		stage.size = { 16, 16 };
+
+		stage.gridTiles =
+		{
+			0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+			0, 0, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+			0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1,
+			0, 0, 1, 2, 2, 1, 2, 2, 2, 1, 2, 2, 2, 2, 2, 1,
+			0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 1,
+			1, 1, 1, 2, 2, 1, 2, 1, 2, 2, 1, 1, 1, 1, 2, 1,
+			1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 1,
+			1, 2, 2, 2, 2, 2, 2, 1, 2, 1, 2, 2, 2, 1, 2, 1,
+			1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1,
+			1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+			0, 0, 1, 2, 2, 2, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0,
+			0, 0, 1, 2, 2, 2, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0,
+			0, 0, 1, 2, 2, 2, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0,
+			0, 0, 1, 2, 2, 2, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0,
+			0, 0, 1, 2, 2, 2, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0,
+			0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0,
+		};
+
+		stage.goalPosList =
+		{
+			{3, 12}, {4, 12}, {5, 12}, {6, 12}, {7, 12}, {8, 12},
+			{3, 13}, {4, 13}, {5, 13}, {6, 13}, {7, 13}, {8, 13},
+			{3, 14}, {4, 14}, {5, 14}, {6, 14}, {7, 14}, {8, 14},
+		};
+		stage.cratePosList =
+		{
+			{3, 6},
+			{4, 3}, {4, 5}, {4, 8},
+			{5, 4}, {5, 6}, {5, 7},
+			{7, 2}, {7, 3}, {7, 4}, {7, 6},
+			{8, 7},
+			{9, 8},
+			{11, 2}, {11, 8},
+			{12, 3},
+			{13, 2}, {13, 8}
+		};
+		stage.playerPos = { 1, 6 };
+
+		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
+		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
+		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
+		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
+		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
+
+		return stage;
+	}
 }

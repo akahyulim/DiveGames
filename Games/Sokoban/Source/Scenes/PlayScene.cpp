@@ -19,6 +19,9 @@ namespace Sokoban
 		constexpr uint8_t DEFAULT_UNDO_COUNT = 3;
 	}
 
+	// undo count는 매 스테이지마다 초기화
+	// stage clear에서 사용한 undo count 출력
+	// all clear stage에선 사용한 total undo count 출력
 	PlayScene::PlayScene(const GameContext& context)
 		: Scene(context)
 	{
@@ -65,8 +68,14 @@ namespace Sokoban
 			m_stages.push_back(LevelTwo());
 			m_stages.push_back(LevelThree());
 			m_stages.push_back(LevelFour());
+			m_stages.push_back(LevelFive());
+			m_stages.push_back(LevelSix());
+			m_stages.push_back(LevelSeven());
+			m_stages.push_back(LevelEight());
+			m_stages.push_back(LevelNine());
+			m_stages.push_back(LevelTen());
 
-			LoadStage(0);
+			LoadStage(9);
 		}
 
 		m_undoCount = DEFAULT_UNDO_COUNT;
@@ -161,7 +170,7 @@ namespace Sokoban
 		if (renderer == nullptr)
 			return;
 
-		constexpr float tileSize = 64.0f;
+		constexpr float tileSize = 56.0f;//64.0f;
 
 		const float halfWidth = static_cast<float>(m_currentStage.size.x) * 0.5f;
 		const float halfHeight = static_cast<float>(m_currentStage.size.y) * 0.5f;
@@ -301,12 +310,16 @@ namespace Sokoban
 				uint32_t level = m_stageLevel + 1;
 				if (static_cast<size_t>(level) < m_stages.size())
 				{
-					ImGui::Text("Stage %u", level);
+					ImGui::Text("Stage %u | ", level);
 				}
 				else
 				{
-					ImGui::Text("Final Stage");
+					ImGui::Text("Final Stage | ");
 				}
+
+				ImGui::SameLine();
+
+				ImGui::Text("Moves %u", m_moveCount);
 
 				if (stageFont != nullptr)
 				{
@@ -321,7 +334,7 @@ namespace Sokoban
 					: 0;
 
 				char timerText[32] = {};
-				snprintf(timerText, sizeof(timerText), "%d", elapsedSeconds);
+				snprintf(timerText, sizeof(timerText), "Time: %d", elapsedSeconds);
 
 				ImFont* timerFont = (m_gameContext.imgui != nullptr)
 					? m_gameContext.imgui->GetFont("bold_36")
@@ -375,7 +388,7 @@ namespace Sokoban
 					}
 				}
 			}
-
+			/*
 			// 우측 하단 무브 카운트
 			{
 				char moveText[32] = {};
@@ -405,6 +418,7 @@ namespace Sokoban
 					ImGui::PopFont();
 				}
 			}
+			*/
 		}
 
 		ImGui::End();
