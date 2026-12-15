@@ -6,6 +6,7 @@
 #include "Audio/Audio.h"
 #include "Audio/Sound.h"
 #include "Audio/SoundManager.h"
+#include "Input/Input.h"
 #include <imgui.h>
 
 namespace Sokoban
@@ -57,6 +58,17 @@ namespace Sokoban
 	
 	void TitleScene::RenderUI()
 	{
+		{
+			ImGuiIO& io = ImGui::GetIO();
+			auto input = m_gameContext.input;
+
+			io.AddKeyEvent(ImGuiKey_UpArrow, input->KeyDown(DIK_W));
+			io.AddKeyEvent(ImGuiKey_DownArrow, input->KeyDown(DIK_S));
+			io.AddKeyEvent(ImGuiKey_LeftArrow, input->KeyDown(DIK_A));
+			io.AddKeyEvent(ImGuiKey_RightArrow, input->KeyDown(DIK_D));
+			io.AddKeyEvent(ImGuiKey_Enter, input->KeyDown(DIK_F));
+		}
+
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
 
 		static ImVec2 lastWorkSize = ImVec2(0, 0);
@@ -77,8 +89,7 @@ namespace Sokoban
 			ImGuiWindowFlags_NoTitleBar |
 			ImGuiWindowFlags_NoResize |
 			ImGuiWindowFlags_NoMove |
-			ImGuiWindowFlags_NoBringToFrontOnFocus |
-			ImGuiWindowFlags_NoNavFocus;
+			ImGuiWindowFlags_NoBringToFrontOnFocus;
 
 		if (ImGui::Begin("SceneView", nullptr, windowFlags))
 		{

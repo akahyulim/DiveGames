@@ -74,8 +74,11 @@ namespace Sokoban
 			m_stages.push_back(LevelEight());
 			m_stages.push_back(LevelNine());
 			m_stages.push_back(LevelTen());
+			m_stages.push_back(LevelEleven());
+			m_stages.push_back(LevelTwelve());
+			m_stages.push_back(LevelThirteen());
 
-			LoadStage(9);
+			LoadStage(12);
 		}
 
 		m_undoCount = DEFAULT_UNDO_COUNT;
@@ -261,6 +264,17 @@ namespace Sokoban
 
 	void PlayScene::RenderUI()
 	{
+		{
+			ImGuiIO& io = ImGui::GetIO();
+			auto input = m_gameContext.input;
+
+			io.AddKeyEvent(ImGuiKey_UpArrow, input->KeyDown(DIK_W));
+			io.AddKeyEvent(ImGuiKey_DownArrow, input->KeyDown(DIK_S));
+			io.AddKeyEvent(ImGuiKey_LeftArrow, input->KeyDown(DIK_A));
+			io.AddKeyEvent(ImGuiKey_RightArrow, input->KeyDown(DIK_D));
+			io.AddKeyEvent(ImGuiKey_Enter, input->KeyDown(DIK_F));
+		}
+
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
 
 		static ImVec2 lastWorkSize = ImVec2(0, 0);
@@ -454,6 +468,7 @@ namespace Sokoban
 		}
 
 		m_elapsedTime = 0.0f;
+		m_undoCount = 3;
 
 		m_stageLevel = level;
 		m_currentStage = m_stages[level];
