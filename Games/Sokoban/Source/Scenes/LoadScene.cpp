@@ -3,6 +3,7 @@
 #include "ImGui/ImGuiManager.h"
 #include "Rendering/Renderer2D.h"
 #include <imgui.h>
+#include <filesystem>
 
 namespace Sokoban
 {
@@ -15,6 +16,8 @@ namespace Sokoban
 
 	bool LoadScene::Initialize()
 	{
+		// 리소스 로드
+
 		return true;
 	}
 
@@ -28,23 +31,7 @@ namespace Sokoban
 
 	void LoadScene::Render()
 	{
-		auto renderer = m_gameContext.renderer;
-		auto camera = m_gameContext.camera;
-
-		if (renderer == nullptr || camera == nullptr)
-			return;
-
-		renderer->BeginScene(
-			DirectX::XMMatrixTranspose(
-				camera->GetViewMatrix() *
-				camera->GetProjectionMatrix())
-		);
-
-		{
-
-		}
-
-		renderer->EndScene();
+	
 	}
 
 	void LoadScene::RenderUI()
@@ -72,36 +59,43 @@ namespace Sokoban
 			ImGuiWindowFlags_NoBringToFrontOnFocus |
 			ImGuiWindowFlags_NoNavFocus;
 
+		// 이렇게 하지 말고 PlayScene처럼 drawlist에 그리기
 		if (ImGui::Begin("SceneView", nullptr, windowFlags))
 		{
 			ImVec2 viewportPos = ImGui::GetCursorScreenPos();
 			ImVec2 viewportSize = ImGui::GetContentRegionAvail();
 
-			// 버튼 그룹 위치 계산 (SceneView 콘텐츠 영역 기준)
-			const float buttonWidth = 202.5f;
-			const float buttonHeight = 39.0f;
-			const float spacingY = 9.0f;
-			const float totalHeight = buttonHeight * 4.0f + spacingY * 3.0f;
+			auto srv = Dive::TextureManager::Get().GetTextureViewByName("Sample");
+			ImGui::Image((ImTextureID)srv, viewportSize);
+		}
+		ImGui::End();
 
-			const float startX = (viewportSize.x - buttonWidth) * 0.5f;
-			const float startY = (viewportSize.y - totalHeight) * 0.5f + 300.0f;//150.0f;
+		/*
+		* ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings
+		* 크기 및 위치 고정
+		*/
+		if (ImGui::Begin("LoadStage"))
+		{
+			ImGui::PushFont(m_gameContext.imgui->GetFont("bold_18"));
 
-			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, spacingY));
-			ImGui::PushFont(m_gameContext.imgui->GetFont("bold_36"));
+			const char* items[] = { "Level One", "Level Two",  "Level Three",  "Level Four",  "Level Five",  "Level Six",  "Level Seven", 
+			"Level Eight", "Level Nine", "Level Ten", "Level Eleven", "Level Twelve", "Level Thirteen"};
+			static int item_current = -1;
+			ImGui::Combo("##Steage Levels", &item_current, items, IM_COUNTOF(items));
 
-			if (ImGui::Button("Back"))
+			if (ImGui::Button("Back", ImVec2(100, 30)))
 			{
 				m_gameContext.changeScene(eSceneType::Title);
 			}
 
 			ImGui::SameLine();
 
-			if (ImGui::Button("Play"))
+			if (ImGui::Button("Play", ImVec2(100, 30)))
 			{
+				// Load Stage
 			}
 
 			ImGui::PopFont();
-			ImGui::PopStyleVar();
 		}
 
 		ImGui::End();

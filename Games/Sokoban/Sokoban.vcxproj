@@ -136,9 +136,9 @@ if %errorlevel% leq 8 exit 0</Command>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="Source\Player.cpp" />
+    <ClCompile Include="Source\Play\GamePlay.cpp" />
+    <ClCompile Include="Source\Scenes\GamePlayScene.cpp" />
     <ClCompile Include="Source\Scenes\LoadScene.cpp" />
-    <ClCompile Include="Source\Scenes\PlayScene.cpp" />
     <ClCompile Include="Source\Sokoban.cpp" />
     <ClCompile Include="Source\Graphics\Camera.cpp" />
     <ClCompile Include="Source\main.cpp" />
@@ -146,9 +146,9 @@ if %errorlevel% leq 8 exit 0</Command>
     <ClCompile Include="Source\Scenes\TitleScene.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Source\Player.h" />
+    <ClInclude Include="Source\Play\GamePlay.h" />
+    <ClInclude Include="Source\Scenes\GamePlayScene.h" />
     <ClInclude Include="Source\Scenes\LoadScene.h" />
-    <ClInclude Include="Source\Scenes\PlayScene.h" />
     <ClInclude Include="Source\Sokoban.h" />
     <ClInclude Include="Source\Graphics\Camera.h" />
     <ClInclude Include="Source\Scenes\EditorScene.h" />

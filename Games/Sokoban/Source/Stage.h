@@ -6,8 +6,6 @@
 
 namespace Sokoban
 {
-	const std::filesystem::path dir = "Assets/Textures/kenney_sokoban-pack";
-
 	namespace TileType
 	{
 		constexpr uint8_t Empty = 0;
@@ -17,17 +15,11 @@ namespace Sokoban
 
 	struct Stage
 	{
-		DirectX::XMINT2 size;
+		DirectX::XMINT2 size{ 0, 0 };
 		std::vector<uint8_t> gridTiles;
-		DirectX::XMINT2 playerPos;
+		DirectX::XMINT2 playerPos{ 0, 0 };
 		std::vector<DirectX::XMINT2> cratePosList;
 		std::vector<DirectX::XMINT2> goalPosList;
-
-		Dive::TextureHandle wall;
-		Dive::TextureHandle path;
-		Dive::TextureHandle crate;
-		Dive::TextureHandle goal;
-		Dive::TextureHandle activatedGoal;
 	};
 
 	inline Stage LevelOne()
@@ -63,12 +55,6 @@ namespace Sokoban
 			{ 5, 3 }
 		};
 		stage.playerPos = { 5, 5 };
-
-		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_02.png");
-		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_05.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_28.png");
-		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
-		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_03.png");
 
 		return stage;
 	}
@@ -115,12 +101,6 @@ namespace Sokoban
 		};
 		stage.playerPos = { 3, 5 };
 
-		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_01.png");
-		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_06.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_27.png");
-		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
-		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_02.png");
-
 		return stage;
 	}
 
@@ -156,13 +136,7 @@ namespace Sokoban
 			{ 4, 7 }
 		};
 		stage.playerPos = { 4, 5 };
-		
-		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_03.png");
-		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_06.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_29.png");
-		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
-		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_04.png");
-
+	
 		return stage;
 	}
 
@@ -203,12 +177,6 @@ namespace Sokoban
 		};
 		stage.playerPos = { 3, 5 };
 
-		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
-		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
-		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
-		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
-
 		return stage;
 	}
 
@@ -245,12 +213,6 @@ namespace Sokoban
 			{7, 3}, {7, 4}
 		};
 		stage.playerPos = { 11, 8 };
-
-		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
-		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
-		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
-		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
 
 		return stage;
 	}
@@ -289,12 +251,6 @@ namespace Sokoban
 		};
 		stage.playerPos = { 7, 4 };
 
-		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
-		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
-		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
-		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
-
 		return stage;
 	}
 
@@ -328,12 +284,6 @@ namespace Sokoban
 			{12, 2}, {12, 4}, {12, 7}, {13, 3}, {13, 6}
 		};
 		stage.playerPos = { 14, 1 };
-
-		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
-		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
-		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
-		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
 
 		return stage;
 	}
@@ -369,12 +319,6 @@ namespace Sokoban
 			{9, 3}, {9, 4}, {9, 5}, {9, 7}
 		};
 		stage.playerPos = { 9, 1 };
-
-		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
-		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
-		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
-		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
 
 		return stage;
 	}
@@ -417,12 +361,6 @@ namespace Sokoban
 			{10, 2}
 		};
 		stage.playerPos = { 5, 2 };
-
-		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
-		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
-		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
-		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
 
 		return stage;
 	}
@@ -472,12 +410,6 @@ namespace Sokoban
 		};
 		stage.playerPos = { 1, 6 };
 
-		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
-		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
-		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
-		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
-
 		return stage;
 	}
 
@@ -524,12 +456,6 @@ namespace Sokoban
 			{14, 10}
 		};
 		stage.playerPos = { 1, 10 };
-
-		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
-		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
-		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
-		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
 
 		return stage;
 	}
@@ -591,12 +517,6 @@ namespace Sokoban
  		};
 		stage.playerPos = { 2, 1 };
 
-		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
-		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
-		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
-		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
-
 		return stage;
 	}
 
@@ -646,12 +566,6 @@ namespace Sokoban
 			{3, 12}
 		};
 		stage.playerPos = { 2, 7 };
-
-		stage.wall = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_08.png");
-		stage.path = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_01.png");
-		stage.goal = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_30.png");
-		stage.activatedGoal = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
-		stage.crate = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_05.png");
 
 		return stage;
 	}

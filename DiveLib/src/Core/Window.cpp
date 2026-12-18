@@ -174,41 +174,6 @@ namespace Dive
 		DV_LOG(Window, info, "Window message callback successfully updated.");
 	}
 
-	bool Window::Resize(uint32_t width, uint32_t height) const
-	{
-		assert(m_hWnd);
-		if (!m_hWnd || width == 0 || height == 0)
-		{
-			DV_LOG(Window, warn, "Invalid window resize arguments: {}x{}.", width, height);
-			return false;
-		}
-
-		DV_LOG(Window, info, "Resizing window client area to {}x{}...", width, height);
-
-		const DWORD style = static_cast<DWORD>(::GetWindowLongPtrW(m_hWnd, GWL_STYLE));
-		const DWORD exStyle = static_cast<DWORD>(::GetWindowLongPtrW(m_hWnd, GWL_EXSTYLE));
-		const BOOL hasMenu = (::GetMenu(m_hWnd) != nullptr) ? TRUE : FALSE;
-
-		RECT rt{ 0, 0, static_cast<LONG>(width), static_cast<LONG>(height) };
-		::AdjustWindowRectEx(&rt, style, hasMenu, exStyle);
-
-		const int outerWidth = rt.right - rt.left;
-		const int outerHeight = rt.bottom - rt.top;
-
-		const int screenWidth = ::GetSystemMetrics(SM_CXSCREEN);
-		const int screenHeight = ::GetSystemMetrics(SM_CYSCREEN);
-		const int posX = (screenWidth - outerWidth) / 2;
-		const int posY = (screenHeight - outerHeight) / 2;
-
-		if (!::SetWindowPos(m_hWnd, nullptr, posX, posY, outerWidth, outerHeight, SWP_NOZORDER | SWP_DRAWFRAME))
-		{
-			DV_LOG(Window, err, "Failed to resize window position/size.");
-			return false;
-		}
-
-		return true;
-	}
-
 	uint32_t Window::GetWidth() const
 	{
 		assert(m_hWnd != 0);
@@ -254,33 +219,6 @@ namespace Dive
 		::PostQuitMessage(0);
 	}
 
-	bool Window::IsWindowed() const
-	{
-		assert(m_hWnd != 0);
-
-		if ((GetWindowLong(m_hWnd, GWL_STYLE) & WS_POPUP))
-			return false;
-
-		RECT rt{};
-		::GetClientRect(m_hWnd, &rt);
-
-		return (::GetSystemMetrics(SM_CXSCREEN) != static_cast<int>(rt.right - rt.left)) ||
-			(::GetSystemMetrics(SM_CYSCREEN) != static_cast<int>(rt.bottom - rt.top));
-	}
-
-	void Window::FullScreen() const
-	{
-		assert(m_hWnd != 0);
-
-		if (IsWindowed())
-		{
-			DV_LOG(Window, info, "Switching window to FullScreen mode.");
-			::SetWindowLong(m_hWnd, GWL_STYLE, WS_POPUP);
-			::SetWindowPos(m_hWnd, HWND_TOP, 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN),
-				SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
-		}
-	}
-
 	void Window::Minimize() const
 	{
 		assert(m_hWnd != 0);
@@ -301,30 +239,57 @@ namespace Dive
 		}
 	}
 
-	void Window::SetWindowed(bool windowed) const
+	void Window::Windowed(int width, int height)
 	{
 		assert(m_hWnd != 0);
 
-		LONG currentStyle = GetWindowLong(m_hWnd, GWL_STYLE);
+		const DWORD style = WS_OVERLAPPEDWINDOW | WS_VISIBLE;
+		const DWORD exStyle = static_cast<DWORD>(::GetWindowLongPtr(m_hWnd, GWL_EXSTYLE));
 
-		if (windowed)
-		{
-			LONG newStyle = WS_POPUP;
-			if (currentStyle != newStyle)
-			{
-				::SetWindowLong(m_hWnd, GWL_STYLE, newStyle);
-				::SetWindowPos(m_hWnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
-			}
-		}
-		else
-		{
-			LONG newStyle = WS_OVERLAPPEDWINDOW;
-			if (currentStyle != newStyle)
-			{
-				::SetWindowLong(m_hWnd, GWL_STYLE, newStyle);
-				::SetWindowPos(m_hWnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
-			}
-		}
+		RECT rect{ 0, 0, width, height };
+		::AdjustWindowRectEx(&rect, style, FALSE, exStyle);
+
+		const int clientWidth = rect.right - rect.left;
+		const int cliehtHeight = rect.bottom - rect.top;
+
+		::SetWindowLongPtr(m_hWnd, GWL_STYLE, static_cast<LONG_PTR>(style));
+		::SetWindowPos(
+			m_hWnd,
+			HWND_TOP,
+			0,
+			0,
+			clientWidth,
+			cliehtHeight,
+			SWP_NOZORDER | SWP_FRAMECHANGED
+		);
+
+		m_isWindowed = true;
+	}
+
+	void Window::Borderless()
+	{
+		assert(m_hWnd != 0);
+
+		if (!m_isWindowed)
+			return;
+		
+		DV_LOG(Window, info, "Switching window to FullScreen mode.");
+
+		const int screenW = ::GetSystemMetrics(SM_CXSCREEN);
+		const int screenH = ::GetSystemMetrics(SM_CYSCREEN);
+
+		::SetWindowLongPtr(m_hWnd, GWL_STYLE, static_cast<LONG_PTR>(WS_POPUP | WS_VISIBLE));
+		::SetWindowPos(
+			m_hWnd,
+			HWND_TOP,
+			0,
+			0,
+			screenW,
+			screenH,
+			SWP_NOZORDER | SWP_FRAMECHANGED
+		);
+		
+		m_isWindowed = false;
 	}
 
 	void Window::Restore() const

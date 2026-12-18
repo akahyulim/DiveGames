@@ -12,11 +12,13 @@
     <ClCompile Include="Source\Scenes\EditorScene.cpp">
       <Filter>Scenes</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Scenes\PlayScene.cpp">
+    <ClCompile Include="Source\Scenes\LoadScene.cpp">
       <Filter>Scenes</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Player.cpp" />
-    <ClCompile Include="Source\Scenes\LoadScene.cpp">
+    <ClCompile Include="Source\Play\GamePlay.cpp">
+      <Filter>Play</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Scenes\GamePlayScene.cpp">
       <Filter>Scenes</Filter>
     </ClCompile>
   </ItemGroup>
@@ -35,11 +37,13 @@
     <ClInclude Include="Source\Scenes\EditorScene.h">
       <Filter>Scenes</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Scenes\PlayScene.h">
+    <ClInclude Include="Source\Scenes\LoadScene.h">
       <Filter>Scenes</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Player.h" />
-    <ClInclude Include="Source\Scenes\LoadScene.h">
+    <ClInclude Include="Source\Play\GamePlay.h">
+      <Filter>Play</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Scenes\GamePlayScene.h">
       <Filter>Scenes</Filter>
     </ClInclude>
   </ItemGroup>
@@ -49,6 +53,9 @@
     </Filter>
     <Filter Include="Graphics">
       <UniqueIdentifier>{90e14933-8ca0-4c82-afa6-baa512ecc742}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Play">
+      <UniqueIdentifier>{920c0541-6f39-4af4-8326-c4714110625c}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
 </Project>

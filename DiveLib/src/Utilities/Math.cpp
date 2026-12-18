@@ -1,38 +1,28 @@
-﻿#include "pch.h"
-#include "Math.h"
+#include "Utilities/Math.h"
+#include <cmath>
 
 using namespace DirectX;
 
-namespace Dive
+namespace Dive::Math
 {
-	bool Math::XMMatrixEqual(const DirectX::XMMATRIX& a, const DirectX::XMMATRIX& b)
+	bool XMINT2Equal(const DirectX::XMINT2& a, const DirectX::XMINT2& b)
 	{
-		for (int i = 0; i < 4; ++i)
-		{
-			if (!XMVector4Equal(a.r[i], b.r[i]))
-				return false;
-		}
-		return true;
+		return a.x == b.x && a.y == b.y;
 	}
 
-	bool Math::XMMatrixNearEqual(const DirectX::XMMATRIX& a, const DirectX::XMMATRIX& b, float epsilon)
+	bool XMUINT2Equal(const DirectX::XMUINT2& a, const DirectX::XMUINT2& b)
 	{
-		for (int i = 0; i < 4; ++i)
-		{
-			if (!XMVector4NearEqual(a.r[i], b.r[i], XMVectorReplicate(epsilon)))
-				return false;
-		}
-		return true;
+		return a.x == b.x && a.y == b.y;
 	}
 
-	bool Math::XMFLOAT3Equal(const DirectX::XMFLOAT3& a, const DirectX::XMFLOAT3& b, float epsilon)
+	bool XMFLOAT3Equal(const DirectX::XMFLOAT3& a, const DirectX::XMFLOAT3& b, float epsilon)
 	{
 		return fabs(a.x - b.x) < epsilon &&
 			fabs(a.y - b.y) < epsilon &&
 			fabs(a.z - b.z) < epsilon;
 	}
 
-	bool Math::XMFLOAT4Equal(const DirectX::XMFLOAT4& a, const DirectX::XMFLOAT4& b, float epsilon)
+	bool XMFLOAT4Equal(const DirectX::XMFLOAT4& a, const DirectX::XMFLOAT4& b, float epsilon)
 	{
 		return fabs(a.x - b.x) < epsilon &&
 			fabs(a.y - b.y) < epsilon &&
@@ -40,7 +30,7 @@ namespace Dive
 			fabs(a.w - b.w) < epsilon;
 	}
 
-	bool Math::XMFLOAT4X4Equal(const DirectX::XMFLOAT4X4& a, const DirectX::XMFLOAT4X4& b, float epsilon)
+	bool XMFLOAT4X4Equal(const DirectX::XMFLOAT4X4& a, const DirectX::XMFLOAT4X4& b, float epsilon)
 	{
 		return fabs(a._11 - b._11) < epsilon && fabs(a._12 - b._12) < epsilon &&
 			fabs(a._13 - b._13) < epsilon && fabs(a._14 - b._14) < epsilon &&
@@ -52,8 +42,27 @@ namespace Dive
 			fabs(a._43 - b._43) < epsilon && fabs(a._44 - b._44) < epsilon;
 	}
 
+	bool XMMatrixEqual(const DirectX::XMMATRIX& a, const DirectX::XMMATRIX& b)
+	{
+		for (int i = 0; i < 4; ++i)
+		{
+			if (!XMVector4Equal(a.r[i], b.r[i]))
+				return false;
+		}
+		return true;
+	}
 
-	DirectX::XMFLOAT3 Math::CalcuBiTangent(const DirectX::XMFLOAT3& normal, const DirectX::XMFLOAT3& tangent)
+	bool XMMatrixNearEqual(const DirectX::XMMATRIX& a, const DirectX::XMMATRIX& b, float epsilon)
+	{
+		for (int i = 0; i < 4; ++i)
+		{
+			if (!XMVector4NearEqual(a.r[i], b.r[i], XMVectorReplicate(epsilon)))
+				return false;
+		}
+		return true;
+	}
+
+	DirectX::XMFLOAT3 CalcuBiTangent(const DirectX::XMFLOAT3& normal, const DirectX::XMFLOAT3& tangent)
 	{
 		const auto normalVector = XMLoadFloat3(&normal);
 		const auto tangentVector = XMLoadFloat3(&tangent);
@@ -67,7 +76,7 @@ namespace Dive
 		return biTangent;
 	}
 
-	DirectX::XMFLOAT3 Math::QuaternionToDegrees(const DirectX::XMFLOAT4& quaternion)
+	DirectX::XMFLOAT3 QuaternionToDegrees(const DirectX::XMFLOAT4& quaternion)
 	{
 		auto radians = QuaternionToRadians(quaternion);
 
@@ -78,7 +87,7 @@ namespace Dive
 		};
 	}
 
-	DirectX::XMFLOAT4 Math::DegreesToQuaternion(const DirectX::XMFLOAT3& degrees)
+	DirectX::XMFLOAT4 DegreesToQuaternion(const DirectX::XMFLOAT3& degrees)
 	{
 		XMFLOAT3 radians{
 			XMConvertToRadians(degrees.x),
@@ -89,7 +98,7 @@ namespace Dive
 		return RadiansToQuaternion(radians);
 	}
 
-	DirectX::XMFLOAT3 Math::QuaternionToRadians(const DirectX::XMFLOAT4& quaternion)
+	DirectX::XMFLOAT3 QuaternionToRadians(const DirectX::XMFLOAT4& quaternion)
 	{
 		XMVECTOR quat = DirectX::XMQuaternionNormalize(DirectX::XMLoadFloat4(&quaternion));
 		XMMATRIX rotationMatrix = DirectX::XMMatrixRotationQuaternion(quat);
@@ -107,7 +116,7 @@ namespace Dive
 		return { pitch, yaw, roll };
 	}
 
-	DirectX::XMFLOAT4 Math::RadiansToQuaternion(const DirectX::XMFLOAT3& radians)
+	DirectX::XMFLOAT4 RadiansToQuaternion(const DirectX::XMFLOAT3& radians)
 	{
 		auto rotation = XMQuaternionRotationRollPitchYaw(radians.x, radians.y, radians.z);
 		rotation = XMQuaternionNormalize(rotation);
@@ -118,7 +127,7 @@ namespace Dive
 		return quaternion;
 	}
 
-	DirectX::XMFLOAT3 Math::GetPositionFromTransform(const DirectX::XMFLOAT4X4& transform)
+	DirectX::XMFLOAT3 GetPositionFromTransform(const DirectX::XMFLOAT4X4& transform)
 	{
 		XMVECTOR pos, rot, scl;
 		XMMatrixDecompose(&scl, &rot, &pos, XMLoadFloat4x4(&transform));
@@ -129,7 +138,7 @@ namespace Dive
 		return position;
 	}
 
-	DirectX::XMFLOAT4 Math::GetRotationFromTransform(const DirectX::XMFLOAT4X4& transform)
+	DirectX::XMFLOAT4 GetRotationFromTransform(const DirectX::XMFLOAT4X4& transform)
 	{
 		XMVECTOR pos, rot, scl;
 		XMMatrixDecompose(&scl, &rot, &pos, XMLoadFloat4x4(&transform));
@@ -140,7 +149,7 @@ namespace Dive
 		return rotation;
 	}
 
-	DirectX::XMFLOAT3 Math::GetScaleFromTransform(const DirectX::XMFLOAT4X4& transform)
+	DirectX::XMFLOAT3 GetScaleFromTransform(const DirectX::XMFLOAT4X4& transform)
 	{
 		XMVECTOR pos, rot, scl;
 		XMMatrixDecompose(&scl, &rot, &pos, XMLoadFloat4x4(&transform));

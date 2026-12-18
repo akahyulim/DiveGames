@@ -25,9 +25,6 @@
     <Filter Include="Vendor\ImGui">
       <UniqueIdentifier>{8a9330d3-b0d1-4040-9d7c-21bb0652b5bc}</UniqueIdentifier>
     </Filter>
-    <Filter Include="ImGui">
-      <UniqueIdentifier>{b462c071-4ca9-4e7c-8534-222f99592ca6}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Rendering">
       <UniqueIdentifier>{a4e0475c-8677-4191-a291-974b9e8274d7}</UniqueIdentifier>
     </Filter>
@@ -39,6 +36,9 @@
     </Filter>
     <Filter Include="Audio">
       <UniqueIdentifier>{ec5a8958-2fdf-48ba-89cc-d9ddc01b1665}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI">
+      <UniqueIdentifier>{b462c071-4ca9-4e7c-8534-222f99592ca6}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -130,10 +130,10 @@
       <Filter>Vendor\ImGui</Filter>
     </ClInclude>
     <ClInclude Include="include\ImGui\ImGuiHelper.h">
-      <Filter>ImGui</Filter>
+      <Filter>UI</Filter>
     </ClInclude>
     <ClInclude Include="include\ImGui\ImGuiManager.h">
-      <Filter>ImGui</Filter>
+      <Filter>UI</Filter>
     </ClInclude>
     <ClInclude Include="include\Utilities\Timer.h">
       <Filter>Utilities</Filter>
@@ -164,6 +164,12 @@
     </ClInclude>
     <ClInclude Include="include\Audio\SoundManager.h">
       <Filter>Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="include\Utilities\Math.h">
+      <Filter>Utilities</Filter>
+    </ClInclude>
+    <ClInclude Include="include\Graphics\SpriteAnimation.h">
+      <Filter>Graphics</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -225,10 +231,10 @@
       <Filter>Vendor\ImGui</Filter>
     </ClCompile>
     <ClCompile Include="src\ImGui\ImGuiHelper.cpp">
-      <Filter>ImGui</Filter>
+      <Filter>UI</Filter>
     </ClCompile>
     <ClCompile Include="src\ImGui\ImGuiManager.cpp">
-      <Filter>ImGui</Filter>
+      <Filter>UI</Filter>
     </ClCompile>
     <ClCompile Include="src\Utilities\Timer.cpp">
       <Filter>Utilities</Filter>
@@ -259,6 +265,12 @@
     </ClCompile>
     <ClCompile Include="src\Audio\SoundManager.cpp">
       <Filter>Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Utilities\Math.cpp">
+      <Filter>Utilities</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Graphics\SpriteAnimation.cpp">
+      <Filter>Graphics</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

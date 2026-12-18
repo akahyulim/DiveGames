@@ -32,8 +32,6 @@ namespace Dive
 
 		void SetMessageCallback(LONG_PTR callBack) const;
 
-		bool Resize(uint32_t width, uint32_t height) const;
-
 		uint32_t GetWidth() const;
 		uint32_t GetHeight() const;
 
@@ -45,10 +43,8 @@ namespace Dive
 		void Hide() const;
 		void Close() const;
 
-		bool IsWindowed() const;
-		void FullScreen() const;
-
-		void SetWindowed(bool windowed = true) const;
+		void Windowed(int width = 1280, int height = 720);
+		void Borderless();
 
 		void Minimize() const;
 		void Maximize() const;
@@ -69,6 +65,7 @@ namespace Dive
 		HWND m_hWnd{};
 		bool m_shouldClose = false;
 		bool m_isResizing = false;
+		bool m_isWindowed = true;
 
 		WindowEvent m_windowEvent;
 		ResizedEvent m_resizedEvent;

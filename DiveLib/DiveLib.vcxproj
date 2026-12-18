@@ -47,6 +47,7 @@
     <ClInclude Include="include\Graphics\Shader.h" />
     <ClInclude Include="include\Graphics\ShaderManager.h" />
     <ClInclude Include="include\Graphics\ShaderProgram.h" />
+    <ClInclude Include="include\Graphics\SpriteAnimation.h" />
     <ClInclude Include="include\Graphics\StructuredBuffer.h" />
     <ClInclude Include="include\Graphics\TextureManager.h" />
     <ClInclude Include="include\Graphics\Types.h" />
@@ -58,6 +59,7 @@
     <ClInclude Include="include\Resource\Resource.h" />
     <ClInclude Include="include\Utilities\Delegate.h" />
     <ClInclude Include="include\Utilities\FileUtils.h" />
+    <ClInclude Include="include\Utilities\Math.h" />
     <ClInclude Include="include\Utilities\StringUtils.h" />
     <ClInclude Include="include\Utilities\Timer.h" />
   </ItemGroup>
@@ -83,6 +85,7 @@
     <ClCompile Include="src\Graphics\Shader.cpp" />
     <ClCompile Include="src\Graphics\ShaderManager.cpp" />
     <ClCompile Include="src\Graphics\ShaderProgram.cpp" />
+    <ClCompile Include="src\Graphics\SpriteAnimation.cpp" />
     <ClCompile Include="src\Graphics\TextureManager.cpp" />
     <ClCompile Include="src\Graphics\VertexBuffer.cpp" />
     <ClCompile Include="src\ImGui\ImGuiHelper.cpp" />
@@ -91,6 +94,7 @@
     <ClCompile Include="src\Rendering\Renderer2D.cpp" />
     <ClCompile Include="src\Resource\Resource.cpp" />
     <ClCompile Include="src\Utilities\FileUtils.cpp" />
+    <ClCompile Include="src\Utilities\Math.cpp" />
     <ClCompile Include="src\Utilities\StringUtils.cpp" />
     <ClCompile Include="src\Utilities\Timer.cpp" />
   </ItemGroup>

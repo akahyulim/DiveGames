@@ -11,7 +11,8 @@
 #include "Audio/Sound.h"
 #include "Utilities/Timer.h"
 #include "Scenes/TitleScene.h"
-#include "Scenes/PlayScene.h"
+//#include "Scenes/PlayScene.h"
+#include "Scenes/GamePlayScene.h"
 #include "Scenes/LoadScene.h"
 #include "Scenes/EditorScene.h"
 
@@ -46,6 +47,7 @@ namespace Sokoban
 		DV_LOG(Sokoban, info, "Sokoban Application Setup Started");
 
 		m_window = std::make_unique<Dive::Window>(DEFAULT_WIDTH, DEFAULT_HEIGHT, L"SOKOBAN");
+		m_window->Borderless();
 		if (!m_window || !m_window->GetWindowHandle())
 		{
 			DV_LOG(Sokoban, err, "Failed to initialize Window.");
@@ -257,8 +259,8 @@ namespace Sokoban
 		case eSceneType::Title:
 			m_currentScene = std::make_unique<TitleScene>(context);
 			break;
-		case eSceneType::Play:
-			m_currentScene = std::make_unique<PlayScene>(context);
+		case eSceneType::GamePlay:
+			m_currentScene = std::make_unique<GamePlayScene>(context);
 			break;
 		case eSceneType::Load:
 			m_currentScene = std::make_unique<LoadScene>(context);

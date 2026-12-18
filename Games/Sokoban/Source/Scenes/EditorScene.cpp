@@ -40,11 +40,6 @@ namespace Sokoban
 
 		auto renderer = m_gameContext.renderer;
 
-		renderer->BeginScene(
-			DirectX::XMMatrixTranspose(
-				m_gameContext.camera->GetViewMatrix() *
-				m_gameContext.camera->GetProjectionMatrix()));
-
 		// grid
 		{
 			constexpr float tileSize = 64.0f;
@@ -73,7 +68,6 @@ namespace Sokoban
 			}
 		}
 	
-		m_gameContext.renderer->EndScene();
 	}
 
 	void EditorScene::RenderUI()
@@ -121,7 +115,7 @@ namespace Sokoban
 
         ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.15f, 0.15f, 0.15f, 0.75f));
 
-        if (ImGui::Begin("Editor", nullptr, flags))// ImGuiWindowFlags_NoCollapse))
+        if (ImGui::Begin("Editor"))//, nullptr, flags))// ImGuiWindowFlags_NoCollapse))
         {
 			// Name
 			{
@@ -140,16 +134,16 @@ namespace Sokoban
 			// 이후 wall, floor, crate, goal, activeate goal, player pos
 
 
-			if (ImGui::Button("Save", {100, 30}))
+			if (ImGui::Button("Back", {100, 30}))
 			{
-				// 파일로 저장
+				m_gameContext.changeScene(eSceneType::Title);
 			}
 
 			ImGui::SameLine();
 
-			if (ImGui::Button("Exit", { 100, 30 }))
+			if (ImGui::Button("Save", { 100, 30 }))
 			{
-				m_gameContext.changeScene(eSceneType::Title);
+				// 파일로 저장
 			}
         }
 

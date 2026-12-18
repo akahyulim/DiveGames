@@ -116,7 +116,7 @@ namespace Sokoban
 				if (ImGui::Button("Start", ImVec2(buttonWidth, buttonHeight)))
 				{
 					m_gameContext.audio->PlaySfx(m_menuSelectSound);
-					m_gameContext.changeScene(eSceneType::Play);
+					m_gameContext.changeScene(eSceneType::GamePlay);
 				}
 	
 				ImGui::SetCursorPosX(startX);
