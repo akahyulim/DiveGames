@@ -1,6 +1,6 @@
 #include "EditorScene.h"
 #include "Core/LogManager.h"
-#include "ImGui/ImGuiHelper.h"
+#include "UI/ImGuiHelper.h"
 #include "Graphics/Graphics.h"
 #include "Rendering/Renderer2D.h"
 #include "Graphics/Types.h"

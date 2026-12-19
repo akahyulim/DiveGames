@@ -1,7 +1,7 @@
 #include "TitleScene.h"
 #include "Core/Window.h"
 #include "Core/Common.h"
-#include "ImGui/ImGuiManager.h"
+#include "UI/ImGuiManager.h"
 #include "Rendering/Renderer2D.h"
 #include "Audio/Audio.h"
 #include "Audio/Sound.h"
@@ -116,7 +116,7 @@ namespace Sokoban
 				if (ImGui::Button("Start", ImVec2(buttonWidth, buttonHeight)))
 				{
 					m_gameContext.audio->PlaySfx(m_menuSelectSound);
-					m_gameContext.changeScene(eSceneType::GamePlay);
+					m_gameContext.changeScene(eSceneType::Play);
 				}
 	
 				ImGui::SetCursorPosX(startX);

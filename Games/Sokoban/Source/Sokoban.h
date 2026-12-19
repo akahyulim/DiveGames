@@ -24,8 +24,7 @@ namespace Sokoban
 	{
 		None,
 		Title,
-		//Play,
-		GamePlay,
+		Play,
 		Load,
 		Editor,
 	};

@@ -62,7 +62,7 @@ namespace Dive
 
 	void SpriteAnimation::Reset()
 	{
-		m_playing = !m_frames.empty();
+		m_playing = false;
 		m_elapsed = 0.0f;
 		m_currentFrameIndex = 0;
 	}

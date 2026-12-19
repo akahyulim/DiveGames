@@ -1,100 +1,77 @@
 #pragma once
-#include "Scene.h"
-#include "../Player.h"
-#include "../Stage.h"
-//#include "Graphics/ConstantBuffer.h"
-#include "Graphics/TextureManager.h"
-#include <memory>
-#include <vector>
-#include <stack>
 #include <array>
-
-namespace Dive
-{
-	class Sound;
-}
+#include "Scene.h"
+#include "../Play/GamePlay.h"
+#include "Graphics/TextureManager.h"
+#include "Graphics/SpriteAnimation.h"
 
 namespace Sokoban
 {
-	enum class eSpriteType : uint8_t
-	{
-		Wall,
-		Path,
-		Goal,
-		ActivatedGoal,
-		Crate,
-		None,
-		Count
-	};
-
-	enum class eDialogType
-	{
-		None,
-		Pause,
-		StageClear,
-		GameComplete
-	};
-
 	class PlayScene : public Scene
 	{
-		struct StateRecord
+		enum class eSpriteType : uint8_t
 		{
-			DirectX::XMINT2 playerPos;
-			std::vector<DirectX::XMINT2> cratePositions;
-			int moveCount;
+			Wall,
+			Path,
+			Goal,
+			ActivatedGoal,
+			Crate,
+			None,
+			Count
+		};
+
+		enum class ePlayerAnimDir : size_t
+		{
+			Down = 0,
+			Up,
+			Left,
+			Right,
+			Count
 		};
 
 	public:
-		PlayScene(const GameContext& context);
-		~PlayScene() override;
+		PlayScene(const GameContext& context)
+			: Scene(context) {
+		}
+		~PlayScene() = default;
 
-		bool Initialize() override;
-		void Cleanup() override;
+		bool Initialize();
+		void Cleanup();
 
-		void Update(float deltaTime) override;
+		void Update(float dt);
 
-		void Render() override;
-		void RenderUI() override;
+		void Render();
+		void RenderUI();
 
-		void LoadStage(int level);
+		bool IsPauseKeyPressed() const;
+		bool IsMoveUpPressed() const;
+		bool IsMoveDownPressed() const;
+		bool IsMoveLeftPressed() const;
+		bool IsMoveRightPressed() const;
+		bool IsUndoPressed() const;
 
-		int FindCrateAt(int x, int y);
-
-		eSpriteType TileTypeToSpriteType(uint8_t) const;
 		Dive::TextureHandle GetTexture(eSpriteType id) const;
+		eSpriteType TileTypeToSpriteType(uint8_t tileType) const;
 
 	private:
-		void checkAndMovePlayer(int nextX, int nextY, int dx, int dy);
-		bool checkGameClear();
+		void setPlayerDir(ePlayerAnimDir dir);
+		void beginPlayerMove(ePlayerAnimDir dir);
+		void updatePlayerFrame(float dt);
 
-		void undo();
-
+		void renderHud(const InfoSnapshot& snapshot);
 		void showPauseDialogBox();
-		void showClearDialogBox();
-		void showCompleteDialogBox();
+		void showClearDialogBox(const InfoSnapshot& snapshot);
+		void showCompleteDialogBox(const InfoSnapshot& snapshot);
 
 	private:
-		std::vector<Stage> m_stages;
-		int m_stageLevel = 0;
-		Stage m_currentStage;
+		GamePlay m_gamePlay;
 
-		int m_moveCount = 0;
-		int m_totalMoves = 0;
-		uint8_t m_undoCount = 0;
-		int m_retryCount = 0;
-		float m_elapsedTime = 0.0f;
-		float m_totalElapsedTime = 0.0f;
-		std::stack<StateRecord> m_recordStack;
-
-		eDialogType m_dialogType = eDialogType::None;
 		std::array<Dive::TextureHandle, static_cast<size_t>(eSpriteType::Count)> m_sprites;
 		Dive::TextureHandle m_lifeImage = Dive::INVALID_TEXTURE_HANDLE;
 
-		Player m_player;
-		const Dive::Sound* m_slideSound = nullptr;
-		// match sound
-		// stage clear sound
-		// all stage clear sound
-		// pause sound
+		std::array<Dive::SpriteAnimation, static_cast<size_t>(ePlayerAnimDir::Count)> m_playerAnims{};
+		ePlayerAnimDir m_currentDir = ePlayerAnimDir::Down;
+
+		eDialogType m_dialogType = eDialogType::None;
 	};
 }

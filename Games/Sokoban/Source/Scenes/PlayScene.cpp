@@ -1,31 +1,39 @@
 #include "PlayScene.h"
-#include "../Graphics/Camera.h"
-#include "Core/Window.h"
-#include "Graphics/ShaderProgram.h"
-#include "Graphics/ShaderManager.h"
-#include "Graphics/RenderTexture.h"
-#include "ImGui/ImGuiManager.h"
-#include "Input/Input.h"
-#include "Core/LogManager.h"
-#include "Rendering/Renderer2D.h"
-#include "Audio/Audio.h"
-#include "Audio/Sound.h"
 #include "Audio/SoundManager.h"
+#include "Input/Input.h"
+#include "Rendering/Renderer2D.h"
+#include "Utilities/Math.h"
+#include "UI/ImGuiManager.h"
 #include <imgui.h>
 
 namespace Sokoban
 {
-	namespace {
-		constexpr uint8_t DEFAULT_UNDO_COUNT = 3;
-	}
-
-	PlayScene::PlayScene(const GameContext& context)
-		: Scene(context)
+	namespace
 	{
-	}
+		// 그리드 좌표 (gx, gy)를 화면/월드 좌상단 좌표로 변환
+		DirectX::XMFLOAT2 GridToScreenPos(
+			int gx,
+			int gy,
+			float tileSize,
+			const DirectX::XMFLOAT2& origin) noexcept
+		{
+			return DirectX::XMFLOAT2{
+				origin.x + static_cast<float>(gx) * tileSize,
+				origin.y + static_cast<float>(gy) * tileSize
+			};
+		}
 
-	PlayScene::~PlayScene()
-	{
+		bool IsGoalPosition(const std::vector<DirectX::XMINT2>& goals, int x, int y) noexcept
+		{
+			for (const auto& goal : goals)
+			{
+				if (Dive::Math::XMINT2Equal(goal, { x, y }))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
 	}
 
 	bool PlayScene::Initialize()
@@ -34,140 +42,102 @@ namespace Sokoban
 		{
 			const std::filesystem::path dir = "Assets/Textures/kenney_sokoban-pack/";
 
-			m_sprites[static_cast<size_t>(eSpriteType::Wall)] = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_02.png");
-			m_sprites[static_cast<size_t>(eSpriteType::Path)] = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_05.png");
-			m_sprites[static_cast<size_t>(eSpriteType::Goal)] = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_28.png");
+			m_sprites[static_cast<size_t>(eSpriteType::Wall)] = Dive::TextureManager::Get().LoadTexture(dir / "Blocks/block_01.png");
+			m_sprites[static_cast<size_t>(eSpriteType::Path)] = Dive::TextureManager::Get().LoadTexture(dir / "Ground/ground_06.png");
+			m_sprites[static_cast<size_t>(eSpriteType::Goal)] = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_27.png");
 			m_sprites[static_cast<size_t>(eSpriteType::ActivatedGoal)] = Dive::TextureManager::Get().LoadTexture(dir / "Environment/environment_06.png");
-			m_sprites[static_cast<size_t>(eSpriteType::Crate)] = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_03.png");
+			m_sprites[static_cast<size_t>(eSpriteType::Crate)] = Dive::TextureManager::Get().LoadTexture(dir / "Crates/crate_02.png");
 			m_sprites[static_cast<size_t>(eSpriteType::None)] = Dive::INVALID_TEXTURE_HANDLE;
 
-			m_player.SetFrameHandle(ePlayerDir::Down, 0, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_05.png"));
-			m_player.SetFrameHandle(ePlayerDir::Down, 1, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_06.png"));
-			m_player.SetFrameHandle(ePlayerDir::Down, 2, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_07.png"));
+			auto loadDirAnim = [&](ePlayerAnimDir dirEnum, const wchar_t* a, const wchar_t* b, const wchar_t* c)
+				{
+					auto& texMgr = Dive::TextureManager::Get();
+					std::vector<Dive::TextureHandle> frames{
+						texMgr.LoadTexture(dir / a),
+						texMgr.LoadTexture(dir / b),
+						texMgr.LoadTexture(dir / c)
+					};
+					m_playerAnims[static_cast<size_t>(dirEnum)].SetFrames(std::move(frames), 0.08f, false);
+				};
 
-			m_player.SetFrameHandle(ePlayerDir::Up, 0, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_08.png"));
-			m_player.SetFrameHandle(ePlayerDir::Up, 1, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_09.png"));
-			m_player.SetFrameHandle(ePlayerDir::Up, 2, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_10.png"));
-
-			m_player.SetFrameHandle(ePlayerDir::Left, 0, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_20.png"));
-			m_player.SetFrameHandle(ePlayerDir::Left, 1, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_21.png"));
-			m_player.SetFrameHandle(ePlayerDir::Left, 2, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_22.png"));
-
-			m_player.SetFrameHandle(ePlayerDir::Right, 0, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_17.png"));
-			m_player.SetFrameHandle(ePlayerDir::Right, 1, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_18.png"));
-			m_player.SetFrameHandle(ePlayerDir::Right, 2, Dive::TextureManager::Get().LoadTexture(dir / "Player/player_19.png"));
+			loadDirAnim(ePlayerAnimDir::Down, L"Player/player_05.png", L"Player/player_06.png", L"Player/player_07.png");
+			loadDirAnim(ePlayerAnimDir::Up, L"Player/player_08.png", L"Player/player_09.png", L"Player/player_10.png");
+			loadDirAnim(ePlayerAnimDir::Right, L"Player/player_17.png", L"Player/player_18.png", L"Player/player_19.png");
+			loadDirAnim(ePlayerAnimDir::Left, L"Player/player_20.png", L"Player/player_21.png", L"Player/player_22.png");
 
 			m_lifeImage = Dive::TextureManager::Get().LoadTexture(dir / "playerFace_dark.png");
 
 			auto bgm = Dive::SoundManager::Get().LoadFromFile("Assets/Sounds/bgm.wav");
-			m_gameContext.audio->PlayBgm(bgm);
-			m_slideSound = Dive::SoundManager::Get().LoadFromFile("Assets/Sounds/slide.wav");
+			//m_gameContext.audio->PlayBgm(bgm);
+			//m_slideSound = Dive::SoundManager::Get().LoadFromFile("Assets/Sounds/slide.wav");
 		}
 
 		// 스테이지 등록
 		{
-			m_player.SetAudio(m_gameContext.audio);
+			//m_player.SetAudio(m_gameContext.audio);
 
-			m_stages.push_back(LevelOne());
-			m_stages.push_back(LevelTwo());
-			m_stages.push_back(LevelThree());
-			m_stages.push_back(LevelFour());
-			m_stages.push_back(LevelFive());
-			m_stages.push_back(LevelSix());
-			m_stages.push_back(LevelSeven());
-			m_stages.push_back(LevelEight());
-			m_stages.push_back(LevelNine());
-			m_stages.push_back(LevelTen());
-			m_stages.push_back(LevelEleven());
-			m_stages.push_back(LevelTwelve());
-			m_stages.push_back(LevelThirteen());
-
-			LoadStage(0);
+			m_gamePlay.AddStage(LevelOne());
+			m_gamePlay.AddStage(LevelTwo());
+			m_gamePlay.AddStage(LevelThree());
+			m_gamePlay.AddStage(LevelFour());
+			m_gamePlay.AddStage(LevelFive());
+			m_gamePlay.AddStage(LevelSix());
+			m_gamePlay.AddStage(LevelSeven());
+			m_gamePlay.AddStage(LevelEight());
+			m_gamePlay.AddStage(LevelNine());
+			m_gamePlay.AddStage(LevelTen());
+			m_gamePlay.AddStage(LevelEleven());
+			m_gamePlay.AddStage(LevelTwelve());
+			m_gamePlay.AddStage(LevelThirteen());
+	
+			m_gamePlay.StartStage(0);
 		}
-
-		m_undoCount = DEFAULT_UNDO_COUNT;
 
 		return true;
 	}
 
 	void PlayScene::Cleanup()
 	{
-		m_stages.clear();
-		m_gameContext.audio->StopBgm();
+
 	}
 
-	void PlayScene::Update(float deltaTime)
+	void PlayScene::Update(float dt)
 	{
+		if (IsPauseKeyPressed())
+		{
+			if (m_dialogType == eDialogType::None)
+				m_dialogType = eDialogType::Pause;
+			else if (m_dialogType == eDialogType::Pause)
+				m_dialogType = eDialogType::None;
+		}
+
 		if (m_dialogType != eDialogType::None)
 			return;
 
-		m_elapsedTime += deltaTime;
+		m_gamePlay.Update(dt);
 
-		m_player.Update(deltaTime);
-		
-		// 게임 결과 판정
-		if (checkGameClear())
+		auto tryMoveDir = [&](int dx, int dy, ePlayerAnimDir dir)
+			{
+				if (m_gamePlay.TryMove(dx, dy) != eMoveResult::Blocked)
+					beginPlayerMove(dir);
+				else
+					setPlayerDir(dir);
+			};
+
+		if (IsMoveUpPressed())         tryMoveDir(0, -1, ePlayerAnimDir::Up);
+		else if (IsMoveDownPressed())  tryMoveDir(0, 1, ePlayerAnimDir::Down);
+		else if (IsMoveLeftPressed())  tryMoveDir(-1, 0, ePlayerAnimDir::Left);
+		else if (IsMoveRightPressed()) tryMoveDir(1, 0, ePlayerAnimDir::Right);
+
+		if (IsUndoPressed())
+			m_gamePlay.TryUndo();
+
+		updatePlayerFrame(dt);
+
+		if (m_gamePlay.IsStageCleared())
 		{
-			if (!m_stages.empty() &&
-				m_stageLevel >= 0 &&
-				static_cast<size_t>(m_stageLevel) + 1 >= m_stages.size())
-			{
-				m_dialogType = eDialogType::GameComplete;
-			}
-			else
-			{
-				m_dialogType = eDialogType::StageClear;
-			}
-		}
-
-		// 입력처리
-		{
-			auto input = m_gameContext.input;
-
-			if (input->KeyDown(DIK_ESCAPE))
-			{
-				if (m_dialogType == eDialogType::None)
-				{
-					m_dialogType = eDialogType::Pause;
-				}
-			}
-
-			if (input->KeyDown(DIK_U))
-			{
-				undo();
-				return;
-			}
-
-			// 게임 진행 판정
-			{
-				int dx = 0;
-				int dy = 0;
-
-				if (input->KeyDown(DIK_LEFT) || input->KeyDown(DIK_A))
-				{
-					dx = -1;
-				}
-				else if (input->KeyDown(DIK_RIGHT) || input->KeyDown(DIK_D))
-				{
-					dx = 1;
-				}
-				else if (input->KeyDown(DIK_UP) || input->KeyDown(DIK_W))
-				{
-					dy = -1;
-				}
-				else if (input->KeyDown(DIK_DOWN) || input->KeyDown(DIK_S))
-				{
-					dy = 1;
-				}
-
-				if (dx != 0 || dy != 0)
-				{
-					int nextX = m_currentStage.playerPos.x + dx;
-					int nextY = m_currentStage.playerPos.y + dy;
-
-					checkAndMovePlayer(nextX, nextY, dx, dy);
-				}
-			}
+			m_dialogType = m_gamePlay.IsFinalStage() ?
+				eDialogType::GameComplete : eDialogType::StageClear;
 		}
 	}
 
@@ -177,10 +147,14 @@ namespace Sokoban
 		if (renderer == nullptr)
 			return;
 
+		const Stage& stage = m_gamePlay.GetCurrentStage();
+		if (stage.size.x <= 0 || stage.size.y <= 0 || stage.gridTiles.empty())
+			return;
+
 		constexpr float tileSize = 64.0f;
 
-		const float halfWidth = static_cast<float>(m_currentStage.size.x) * 0.5f;
-		const float halfHeight = static_cast<float>(m_currentStage.size.y) * 0.5f;
+		const float halfWidth = static_cast<float>(stage.size.x) * 0.5f;
+		const float halfHeight = static_cast<float>(stage.size.y) * 0.5f;
 
 		// 스테이지 전체가 (0, 0) 중심에 오도록 2D(XY) 평면 좌표 계산
 		auto GetTileWorldPos = [halfWidth, halfHeight, tileSize](int x, int invertedY, float zOffset)
@@ -198,68 +172,73 @@ namespace Sokoban
 				return DirectX::XMFLOAT3{ worldX, worldY, zOffset };
 			};
 
-		// 벽, 통로 그리기
-		for (int y = 0; y < m_currentStage.size.y; ++y)
+		// 1. 벽, 통로 그리기
+		for (int y = 0; y < stage.size.y; ++y)
 		{
-			for (int x = 0; x < m_currentStage.size.x; ++x)
+			for (int x = 0; x < stage.size.x; ++x)
 			{
-				const uint8_t type = m_currentStage.gridTiles[y * m_currentStage.size.x + x];
+				const size_t idx = static_cast<size_t>(y * stage.size.x + x);
+				const uint8_t type = stage.gridTiles[idx];
 				const Dive::TextureHandle sprite = GetTexture(TileTypeToSpriteType(type));
 				if (sprite == Dive::INVALID_TEXTURE_HANDLE)
 					continue;
 
-				const int invertedY = m_currentStage.size.y - 1 - y;
+				const int invertedY = stage.size.y - 1 - y;
 				const DirectX::XMFLOAT3 pos = GetTileWorldPos(x, invertedY, 0.0f);
 
-				renderer->DrawQuad(pos, {tileSize, tileSize}, sprite);
+				renderer->DrawQuad(pos, { tileSize, tileSize }, sprite);
 			}
 		}
 
-		// 목표지점 그리기
-		if (m_sprites[static_cast<size_t>(eSpriteType::Goal)] != Dive::INVALID_TEXTURE_HANDLE)
+		// 2. 목표지점 그리기
+		const Dive::TextureHandle goalSprite = m_sprites[static_cast<size_t>(eSpriteType::Goal)];
+		if (goalSprite != Dive::INVALID_TEXTURE_HANDLE)
 		{
-			for (const auto& goalPos : m_currentStage.goalPosList)
+			for (const auto& goalPos : stage.goalPosList)
 			{
-				const int crateInvY = m_currentStage.size.y - 1 - goalPos.y;
-				const DirectX::XMFLOAT3 pos = GetTileWorldPos(goalPos.x, crateInvY, -0.1f);
-				renderer->DrawQuad(pos, { tileSize, tileSize }, m_sprites[static_cast<size_t>(eSpriteType::Goal)]);
+				const int goalInvY = stage.size.y - 1 - goalPos.y;
+				const DirectX::XMFLOAT3 pos = GetTileWorldPos(goalPos.x, goalInvY, -0.1f);
+				renderer->DrawQuad(pos, { tileSize, tileSize }, goalSprite);
 			}
 		}
 
-		// 플레이어 그리기
-		const Dive::TextureHandle playerSprite = m_player.GetCurrentHandle();
+		// 3. 플레이어 그리기
+		const Dive::TextureHandle playerSprite = m_playerAnims[static_cast<size_t>(m_currentDir)].GetCurrentFrame();
 		if (playerSprite != Dive::INVALID_TEXTURE_HANDLE)
 		{
-			const DirectX::XMFLOAT2 renderGridPos = m_player.GetRenderGridPos();
-			const float playerInvY = static_cast<float>(m_currentStage.size.y - 1) - m_currentStage.playerPos.y;
-			const DirectX::XMFLOAT3 playerPos = GetTileWorldPos(m_currentStage.playerPos.x, (int)playerInvY, -0.1f);
+			const auto& renderGridPos = stage.playerPos;
+			const float playerInvY = static_cast<float>(stage.size.y - 1) - stage.playerPos.y;
+			const DirectX::XMFLOAT3 playerPos = GetTileWorldPos(stage.playerPos.x, (int)playerInvY, -0.1f);
 
-			renderer->DrawQuad(playerPos, { tileSize, tileSize }, playerSprite);
+			renderer->DrawQuad(playerPos, { tileSize, tileSize },playerSprite);
 		}
 
-		// 상자 그리기
-		if (m_sprites[static_cast<size_t>(eSpriteType::Crate)] != Dive::INVALID_TEXTURE_HANDLE)
+		// 4. 상자 그리기
+		const Dive::TextureHandle crateSprite = m_sprites[static_cast<size_t>(eSpriteType::Crate)];
+		if (crateSprite != Dive::INVALID_TEXTURE_HANDLE)
 		{
-			for (const auto& cratePos : m_currentStage.cratePosList)
+			for (const auto& cratePos : stage.cratePosList)
 			{
-				const int crateInvY = m_currentStage.size.y - 1 - cratePos.y;
+				const int crateInvY = stage.size.y - 1 - cratePos.y;
 				const DirectX::XMFLOAT3 pos = GetTileWorldPos(cratePos.x, crateInvY, -0.1f);
-				renderer->DrawQuad(pos, { tileSize, tileSize }, m_sprites[static_cast<size_t>(eSpriteType::Crate)]);
+				renderer->DrawQuad(pos, { tileSize, tileSize }, crateSprite);
 			}
 		}
 
-		// 목표지점 활성화 그리기
-		if (m_sprites[static_cast<size_t>(eSpriteType::ActivatedGoal)] != Dive::INVALID_TEXTURE_HANDLE)
+		// 5. 목표지점 활성화 그리기
+		const Dive::TextureHandle activatedGoalSprite = m_sprites[static_cast<size_t>(eSpriteType::ActivatedGoal)];
+		if (activatedGoalSprite != Dive::INVALID_TEXTURE_HANDLE)
 		{
-			for (const auto& goalPos : m_currentStage.goalPosList)
+			for (const auto& goalPos : stage.goalPosList)
 			{
-				for (const auto& cratePos : m_currentStage.cratePosList)
+				for (const auto& cratePos : stage.cratePosList)
 				{
-					if (goalPos.x == cratePos.x && goalPos.y == cratePos.y)
+					if (Dive::Math::XMINT2Equal(goalPos, cratePos))
 					{
-						const int crateInvY = m_currentStage.size.y - 1 - goalPos.y;
-						const DirectX::XMFLOAT3 pos = GetTileWorldPos(goalPos.x, crateInvY, -0.1f);
-						renderer->DrawQuad(pos, { tileSize, tileSize }, m_sprites[static_cast<size_t>(eSpriteType::ActivatedGoal)]);
+						const int goalInvY = stage.size.y - 1 - goalPos.y;
+						const DirectX::XMFLOAT3 pos = GetTileWorldPos(goalPos.x, goalInvY, -0.1f);
+						renderer->DrawQuad(pos, { tileSize, tileSize }, activatedGoalSprite);
+						break;
 					}
 				}
 			}
@@ -287,7 +266,110 @@ namespace Sokoban
 			ImVec2(0.0f, 0.0f),
 			ImVec2(io.DisplaySize.x, io.DisplaySize.y)
 		);
+		
+		const auto snapshot = m_gamePlay.GetInfoSnapshot();
+		renderHud(snapshot);
+		
+		switch (m_dialogType)
+		{
+		case eDialogType::Pause:
+			showPauseDialogBox();
+			return;
 
+		case eDialogType::StageClear:
+			showClearDialogBox(snapshot);
+			return;
+
+		case eDialogType::GameComplete:
+			showCompleteDialogBox(snapshot);
+			return;
+
+		case eDialogType::None:
+			break;
+
+		default:
+			assert(false && "Invalid dialog type");
+			break;
+		}
+	}
+
+	bool PlayScene::IsPauseKeyPressed() const
+	{
+		auto input = m_gameContext.input;
+		return input->KeyDown(DIK_ESCAPE);
+	}
+
+	bool PlayScene::IsMoveUpPressed() const
+	{
+		auto input = m_gameContext.input;
+		return input->KeyDown(DIK_W);
+	}
+
+	bool PlayScene::IsMoveDownPressed() const
+	{
+		auto input = m_gameContext.input;
+		return input->KeyDown(DIK_S);
+	}
+
+	bool PlayScene::IsMoveLeftPressed() const
+	{
+		auto input = m_gameContext.input;
+		return input->KeyDown(DIK_A);
+	}
+
+	bool PlayScene::IsMoveRightPressed() const
+	{
+		auto input = m_gameContext.input;
+		return input->KeyDown(DIK_D);
+	}
+
+	bool PlayScene::IsUndoPressed() const
+	{
+		auto input = m_gameContext.input;
+		return input->KeyDown(DIK_U);
+	}
+
+	Dive::TextureHandle PlayScene::GetTexture(eSpriteType id) const
+	{
+		return m_sprites[static_cast<size_t>(id)];
+	}
+
+	PlayScene::eSpriteType PlayScene::TileTypeToSpriteType(uint8_t tileType) const
+	{
+		switch (tileType)
+		{
+		case TileType::Wall:	return eSpriteType::Wall;
+		case TileType::Floor:	return eSpriteType::Path;
+		case TileType::Empty:
+		default:				return eSpriteType::None;
+		}
+	}
+
+	void PlayScene::setPlayerDir(ePlayerAnimDir dir)
+	{
+		if (m_currentDir == dir)
+			return;
+
+		m_playerAnims[static_cast<size_t>(m_currentDir)].Stop();
+		m_currentDir = dir;
+		m_playerAnims[static_cast<size_t>(m_currentDir)].Reset();
+	}
+
+	void PlayScene::beginPlayerMove(ePlayerAnimDir dir)
+	{
+		setPlayerDir(dir);
+		m_playerAnims[static_cast<size_t>(m_currentDir)].Reset();
+		m_playerAnims[static_cast<size_t>(m_currentDir)].Play();
+	}
+	
+	void PlayScene::updatePlayerFrame(float dt)
+	{
+		auto& anim = m_playerAnims[static_cast<size_t>(m_currentDir)];
+		anim.Update(dt);
+	}
+
+	void PlayScene::renderHud(const InfoSnapshot& snapshot)
+	{
 		ImGuiWindowFlags hudFlags =
 			ImGuiWindowFlags_NoDecoration |
 			ImGuiWindowFlags_NoBackground |
@@ -297,6 +379,8 @@ namespace Sokoban
 			ImGuiWindowFlags_NoFocusOnAppearing |
 			ImGuiWindowFlags_NoNav;
 
+		ImGuiIO& io = ImGui::GetIO();
+
 		ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
 		ImGui::SetNextWindowSize(io.DisplaySize);
 		if (ImGui::Begin("HUD", nullptr, hudFlags))
@@ -305,6 +389,8 @@ namespace Sokoban
 			const float marginX = 24.0f;
 			const float marginY = 20.0f;
 
+			// 현재 m_gamePlay의 GetXXX 메서드로 값들을 가져오고 있다.
+			// 허나 GamePlay::GetInfoSnapshot()을 사용하는 게 맞는 듯하다.
 			// 1. 좌측 상단: Stage / Moves
 			{
 				ImGui::SetCursorPos(ImVec2(marginX, marginY));
@@ -316,14 +402,14 @@ namespace Sokoban
 				if (stageFont != nullptr)
 					ImGui::PushFont(stageFont);
 
-				uint32_t level = m_stageLevel + 1;
-				if (static_cast<size_t>(level) < m_stages.size())
+				uint32_t level =  snapshot.stageLevel;
+				if (static_cast<size_t>(level) < m_gamePlay.GetStageCount())
 					ImGui::Text("Stage %u | ", level);
 				else
 					ImGui::Text("Final Stage | ");
 
 				ImGui::SameLine();
-				ImGui::Text("Moves %u", m_moveCount);
+				ImGui::Text("Moves %u", snapshot.moveCount);
 
 				if (stageFont != nullptr)
 					ImGui::PopFont();
@@ -331,12 +417,8 @@ namespace Sokoban
 
 			// 2. 상단 중앙: Time
 			{
-				const int elapsedSeconds = (m_elapsedTime > 0.0f)
-					? static_cast<int>(m_elapsedTime)
-					: 0;
-
 				char timerText[32] = {};
-				snprintf(timerText, sizeof(timerText), "Time: %d", elapsedSeconds);
+				snprintf(timerText, sizeof(timerText), "Time: %d", snapshot.elapsedSeconds);
 
 				ImFont* timerFont = (m_gameContext.imgui != nullptr)
 					? m_gameContext.imgui->GetFont("bold_36")
@@ -360,14 +442,14 @@ namespace Sokoban
 				const float iconSize = 64.0f;
 				const float spacing = 8.0f;
 
-				if (m_undoCount > 0)
+				if (snapshot.undoCount > 0)
 				{
-					const float totalWidth = m_undoCount * iconSize + (m_undoCount - 1) * spacing;
+					const float totalWidth = snapshot.undoCount * iconSize + (snapshot.undoCount - 1) * spacing;
 					const float startX = screenW - marginX - totalWidth;
 
 					auto undoSrv = Dive::TextureManager::Get().GetTextureView(m_lifeImage);
 
-					for (int i = 0; i < m_undoCount; ++i)
+					for (uint32_t i = 0; i < snapshot.undoCount; ++i)
 					{
 						const float x = startX + i * (iconSize + spacing);
 						ImGui::SetCursorPos(ImVec2(x, marginY));
@@ -377,203 +459,6 @@ namespace Sokoban
 			}
 		}
 		ImGui::End();
-
-		switch (m_dialogType)
-		{
-		case eDialogType::Pause:
-			showPauseDialogBox();
-			return;
-
-		case eDialogType::StageClear:
-			showClearDialogBox();
-			return;
-
-		case eDialogType::GameComplete:
-			showCompleteDialogBox();
-			return;
-
-		case eDialogType::None:
-			break;
-
-		default:
-			assert(false && "Invalid dialog type");
-			break;
-		}
-	}
-
-	void PlayScene::LoadStage(int level)
-	{
-		if (level >= m_stages.size())
-		{
-			return;
-		}
-
-		m_elapsedTime = 0.0f;
-		m_undoCount = 3;
-
-		m_stageLevel = level;
-		m_currentStage = m_stages[level];
-
-		/*
-		m_sprites[static_cast<size_t>(eSpriteType::Wall)] = m_currentStage.wall;
-		m_sprites[static_cast<size_t>(eSpriteType::Path)] = m_currentStage.path;
-		m_sprites[static_cast<size_t>(eSpriteType::Goal)] = m_currentStage.goal;
-		m_sprites[static_cast<size_t>(eSpriteType::ActivatedGoal)] = m_currentStage.activatedGoal;
-		m_sprites[static_cast<size_t>(eSpriteType::Crate)] = m_currentStage.crate;
-		m_sprites[static_cast<size_t>(eSpriteType::None)] = Dive::INVALID_TEXTURE_HANDLE;
-		*/
-
-		std::stack<StateRecord>().swap(m_recordStack);
-
-		StateRecord record;
-		record.playerPos = m_currentStage.playerPos;
-		record.cratePositions = m_currentStage.cratePosList;
-		record.moveCount = m_moveCount = 0;
-		m_recordStack.push(record);
-
-		m_player.SetDirection(ePlayerDir::Down);
-		m_player.SnapToGrid(m_currentStage.playerPos);
-	}
-
-	int PlayScene::FindCrateAt(int x, int y)
-	{
-		for (int i = 0; i < m_currentStage.cratePosList.size(); ++i)
-		{
-			if (m_currentStage.cratePosList[i].x == x && m_currentStage.cratePosList[i].y == y)
-			{
-				return static_cast<int>(i);
-			}
-		}
-
-		return -1;
-	}
-
-	eSpriteType PlayScene::TileTypeToSpriteType(uint8_t tileType) const
-	{
-		switch (tileType)
-		{
-		case TileType::Wall:	return eSpriteType::Wall;
-		case TileType::Floor:	return eSpriteType::Path;
-		case TileType::Empty:
-		default:				return eSpriteType::None;
-		}
-	}
-
-	Dive::TextureHandle PlayScene::GetTexture(eSpriteType id) const
-	{
-		return m_sprites[static_cast<size_t>(id)];
-	}
-
-	void PlayScene::checkAndMovePlayer(int nextX, int nextY, int dx, int dy)
-	{
-		// 맵 밖으로 이동 불가
-		if (nextX < 0 || nextX >= m_currentStage.size.x || nextY < 0 || nextY >= m_currentStage.size.y)
-		{
-			return;
-		}
-
-		uint8_t nextTileType = m_currentStage.gridTiles[nextY * m_currentStage.size.x + nextX];
-
-		// 벽 이동 불가
-		if (nextTileType == TileType::Empty || nextTileType == TileType::Wall)
-		{
-			return;
-		}
-
-		int crateIndex = FindCrateAt(nextX, nextY);
-		if (crateIndex != -1)
-		{
-			int nextCrateX = nextX + dx;
-			int nextCrateY = nextY + dy;
-
-			// 상자의 다음칸이 맵 밖이면 이동 불가
-			if (nextCrateX < 0 || nextCrateX >= m_currentStage.size.x ||
-				nextCrateY < 0 || nextCrateY >= m_currentStage.size.y)
-			{
-				return;
-			}
-
-			// 상자의 다음칸이 벽이거나 다른 상자면 이동 불가  
-			uint8_t crateDestinationType = m_currentStage.gridTiles[nextCrateY * m_currentStage.size.x + nextCrateX];
-			if (crateDestinationType == TileType::Empty || crateDestinationType == TileType::Wall || FindCrateAt(nextCrateX, nextCrateY) != -1)
-			{
-				return;
-			}
-
-			m_currentStage.cratePosList[crateIndex].x = nextCrateX;
-			m_currentStage.cratePosList[crateIndex].y = nextCrateY;
-
-			m_gameContext.audio->PlaySfx(m_slideSound);
-		}
-
-		const DirectX::XMINT2 prevPos = m_currentStage.playerPos;
-
-		m_currentStage.playerPos.x = nextX;
-		m_currentStage.playerPos.y = nextY;
-		m_moveCount++;
-
-		// 이동 결과 저장
-		StateRecord record;
-		record.playerPos = m_currentStage.playerPos;
-		record.cratePositions = m_currentStage.cratePosList;
-		record.moveCount = m_moveCount;
-		m_recordStack.push(record);
-
-		ePlayerDir dir = m_player.GetDirection();
-		if (dx < 0)      dir = ePlayerDir::Left;
-		else if (dx > 0) dir = ePlayerDir::Right;
-		else if (dy < 0) dir = ePlayerDir::Up;
-		else if (dy > 0) dir = ePlayerDir::Down;
-
-		m_player.StartMove(prevPos, m_currentStage.playerPos, dir);
-	}
-	
-	bool PlayScene::checkGameClear()
-	{
-		if (m_currentStage.goalPosList.empty() ||
-			m_currentStage.cratePosList.size() < m_currentStage.goalPosList.size())
-		{
-			return false;
-		}
-
-		for (const auto& goalPos : m_currentStage.goalPosList)
-		{
-			bool hasCrate = false;
-			for (const auto& cratePos : m_currentStage.cratePosList)
-			{
-				if (cratePos.x == goalPos.x && cratePos.y == goalPos.y)
-				{
-					hasCrate = true;
-					break;
-				}
-			}
-
-			if (!hasCrate)
-				return false;
-		}
-
-		m_totalElapsedTime += m_elapsedTime;
-		m_totalMoves += m_moveCount;
-
-		return true;
-	}
-
-	void PlayScene::undo()
-	{
-		if (m_recordStack.size() <= 1 || m_undoCount <= 0)
-			return;
-
-		--m_undoCount;
-
-		m_recordStack.pop();
-
-		const StateRecord& previousRecord = m_recordStack.top();
-
-		m_currentStage.playerPos = previousRecord.playerPos;
-		m_currentStage.cratePosList = previousRecord.cratePositions;
-		m_moveCount = previousRecord.moveCount;
-
-		m_player.SnapToGrid(m_currentStage.playerPos);
 	}
 
 	void PlayScene::showPauseDialogBox()
@@ -613,22 +498,21 @@ namespace Sokoban
 			ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
 			if (ImGui::Button("Cancel", ImVec2(buttonWidth, buttonHeight)))
 			{
-				m_dialogType = eDialogType::None;
+				m_dialogType = eDialogType::None;;
 			}
-			
+
 			ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
 			if (ImGui::Button("Retry", ImVec2(buttonWidth, buttonHeight)))
 			{
-				m_dialogType = eDialogType::None;
-				m_retryCount++;
-				LoadStage(m_stageLevel);
+				m_dialogType = eDialogType::None;;
+				m_gamePlay.RestartStage();
 			}
 
 			ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
 			if (ImGui::Button("Exit", ImVec2(buttonWidth, buttonHeight)))
 			{
 				m_gameContext.changeScene(eSceneType::Title);
-				m_dialogType = eDialogType::None;
+				m_dialogType = eDialogType::None;;
 			}
 		}
 		ImGui::End();
@@ -639,7 +523,7 @@ namespace Sokoban
 		ImGui::PopStyleColor();
 	}
 
-	void PlayScene::showClearDialogBox()
+	void PlayScene::showClearDialogBox(const InfoSnapshot& snapshot)
 	{
 		if (m_dialogType != eDialogType::StageClear)
 			return;
@@ -669,8 +553,8 @@ namespace Sokoban
 
 		if (ImGui::Begin("Stage Clear", nullptr, flags))
 		{
-			ImGui::Text("Elapsed Time: %ds", static_cast<int>(m_elapsedTime));
-			ImGui::Text("Move Count: %d", m_moveCount);
+			ImGui::Text("Elapsed Time: %ds", snapshot.elapsedSeconds);
+			ImGui::Text("Move Count: %d", snapshot.moveCount);
 
 			ImGui::Spacing();
 
@@ -681,8 +565,9 @@ namespace Sokoban
 			ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
 			if (ImGui::Button("Go Next Level!", ImVec2(buttonWidth, buttonHeight)))
 			{
-				m_dialogType = eDialogType::None;
-				LoadStage(++m_stageLevel);
+				m_dialogType = eDialogType::None;;
+				m_gamePlay.GoNextStage();
+				setPlayerDir(ePlayerAnimDir::Down);
 			}
 		}
 		ImGui::End();
@@ -693,7 +578,7 @@ namespace Sokoban
 		ImGui::PopStyleColor();
 	}
 
-	void PlayScene::showCompleteDialogBox()
+	void PlayScene::showCompleteDialogBox(const InfoSnapshot& snapshot)
 	{
 		if (m_dialogType != eDialogType::GameComplete)
 			return;
@@ -725,10 +610,10 @@ namespace Sokoban
 		{
 			ImGui::Text("All Stages Cleared");
 			ImGui::Spacing();
-			ImGui::Text("Total Elapsed Time: %ds", static_cast<int>(m_totalElapsedTime));
-			ImGui::Text("Total Moves: %d", m_totalMoves);
-			ImGui::Text("Life Count: %d", m_undoCount);
-			ImGui::Text("Retry Count: %d", m_retryCount);
+			ImGui::Text("Total Elapsed Time: %ds", snapshot.totalElapsedSeconds);
+			ImGui::Text("Total Moves: %d", snapshot.totalMoveCount);
+			ImGui::Text("Saved Undo Count: %d", snapshot.savedUndoCount);
+			ImGui::Text("Retry Count: %d", snapshot.retryCount);
 
 			ImGui::Spacing();
 
@@ -739,7 +624,7 @@ namespace Sokoban
 			ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
 			if (ImGui::Button("OK", ImVec2(buttonWidth, buttonHeight)))
 			{
-				m_dialogType = eDialogType::None;
+				m_dialogType = eDialogType::None;;
 				m_gameContext.changeScene(eSceneType::Title);
 			}
 		}

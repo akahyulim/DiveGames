@@ -18,12 +18,11 @@
     <ClCompile Include="Source\Play\GamePlay.cpp">
       <Filter>Play</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Scenes\GamePlayScene.cpp">
+    <ClCompile Include="Source\Scenes\PlayScene.cpp">
       <Filter>Scenes</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Source\Stage.h" />
     <ClInclude Include="Source\Graphics\Camera.h">
       <Filter>Graphics</Filter>
     </ClInclude>
@@ -43,7 +42,10 @@
     <ClInclude Include="Source\Play\GamePlay.h">
       <Filter>Play</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Scenes\GamePlayScene.h">
+    <ClInclude Include="Source\Play\Stage.h">
+      <Filter>Play</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Scenes\PlayScene.h">
       <Filter>Scenes</Filter>
     </ClInclude>
   </ItemGroup>

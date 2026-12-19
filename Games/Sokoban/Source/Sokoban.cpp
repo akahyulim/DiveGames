@@ -5,14 +5,13 @@
 #include "Graphics/RenderTexture.h"
 #include "Graphics/TextureManager.h"
 #include "Rendering/Renderer2D.h"
-#include "ImGui/ImGuiManager.h"
+#include "UI/ImGuiManager.h"
 #include "Input/Input.h"
 #include "Audio/Audio.h"
 #include "Audio/Sound.h"
 #include "Utilities/Timer.h"
 #include "Scenes/TitleScene.h"
-//#include "Scenes/PlayScene.h"
-#include "Scenes/GamePlayScene.h"
+#include "Scenes/PlayScene.h"
 #include "Scenes/LoadScene.h"
 #include "Scenes/EditorScene.h"
 
@@ -259,8 +258,8 @@ namespace Sokoban
 		case eSceneType::Title:
 			m_currentScene = std::make_unique<TitleScene>(context);
 			break;
-		case eSceneType::GamePlay:
-			m_currentScene = std::make_unique<GamePlayScene>(context);
+		case eSceneType::Play:
+			m_currentScene = std::make_unique<PlayScene>(context);
 			break;
 		case eSceneType::Load:
 			m_currentScene = std::make_unique<LoadScene>(context);

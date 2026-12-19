@@ -129,12 +129,6 @@
     <ClInclude Include="..\Vendor\imgui\backends\imgui_impl_win32.h">
       <Filter>Vendor\ImGui</Filter>
     </ClInclude>
-    <ClInclude Include="include\ImGui\ImGuiHelper.h">
-      <Filter>UI</Filter>
-    </ClInclude>
-    <ClInclude Include="include\ImGui\ImGuiManager.h">
-      <Filter>UI</Filter>
-    </ClInclude>
     <ClInclude Include="include\Utilities\Timer.h">
       <Filter>Utilities</Filter>
     </ClInclude>
@@ -170,6 +164,12 @@
     </ClInclude>
     <ClInclude Include="include\Graphics\SpriteAnimation.h">
       <Filter>Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="include\UI\ImGuiHelper.h">
+      <Filter>UI</Filter>
+    </ClInclude>
+    <ClInclude Include="include\UI\ImGuiManager.h">
+      <Filter>UI</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -230,12 +230,6 @@
     <ClCompile Include="..\Vendor\imgui\backends\imgui_impl_win32.cpp">
       <Filter>Vendor\ImGui</Filter>
     </ClCompile>
-    <ClCompile Include="src\ImGui\ImGuiHelper.cpp">
-      <Filter>UI</Filter>
-    </ClCompile>
-    <ClCompile Include="src\ImGui\ImGuiManager.cpp">
-      <Filter>UI</Filter>
-    </ClCompile>
     <ClCompile Include="src\Utilities\Timer.cpp">
       <Filter>Utilities</Filter>
     </ClCompile>
@@ -271,6 +265,12 @@
     </ClCompile>
     <ClCompile Include="src\Graphics\SpriteAnimation.cpp">
       <Filter>Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="src\UI\ImGuiHelper.cpp">
+      <Filter>UI</Filter>
+    </ClCompile>
+    <ClCompile Include="src\UI\ImGuiManager.cpp">
+      <Filter>UI</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

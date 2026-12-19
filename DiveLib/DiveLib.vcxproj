@@ -52,11 +52,11 @@
     <ClInclude Include="include\Graphics\TextureManager.h" />
     <ClInclude Include="include\Graphics\Types.h" />
     <ClInclude Include="include\Graphics\VertexBuffer.h" />
-    <ClInclude Include="include\ImGui\ImGuiHelper.h" />
-    <ClInclude Include="include\ImGui\ImGuiManager.h" />
     <ClInclude Include="include\Input\Input.h" />
     <ClInclude Include="include\Rendering\Renderer2D.h" />
     <ClInclude Include="include\Resource\Resource.h" />
+    <ClInclude Include="include\UI\ImGuiHelper.h" />
+    <ClInclude Include="include\UI\ImGuiManager.h" />
     <ClInclude Include="include\Utilities\Delegate.h" />
     <ClInclude Include="include\Utilities\FileUtils.h" />
     <ClInclude Include="include\Utilities\Math.h" />
@@ -88,11 +88,11 @@
     <ClCompile Include="src\Graphics\SpriteAnimation.cpp" />
     <ClCompile Include="src\Graphics\TextureManager.cpp" />
     <ClCompile Include="src\Graphics\VertexBuffer.cpp" />
-    <ClCompile Include="src\ImGui\ImGuiHelper.cpp" />
-    <ClCompile Include="src\ImGui\ImGuiManager.cpp" />
     <ClCompile Include="src\Input\Input.cpp" />
     <ClCompile Include="src\Rendering\Renderer2D.cpp" />
     <ClCompile Include="src\Resource\Resource.cpp" />
+    <ClCompile Include="src\UI\ImGuiHelper.cpp" />
+    <ClCompile Include="src\UI\ImGuiManager.cpp" />
     <ClCompile Include="src\Utilities\FileUtils.cpp" />
     <ClCompile Include="src\Utilities\Math.cpp" />
     <ClCompile Include="src\Utilities\StringUtils.cpp" />

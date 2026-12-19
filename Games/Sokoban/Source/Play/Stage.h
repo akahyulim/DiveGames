@@ -1,8 +1,7 @@
 #pragma once
 #include <vector>
 #include <cstdint>
-#include <filesystem>
-#include "Graphics/TextureManager.h"
+#include <DirectXMath.h>
 
 namespace Sokoban
 {
@@ -62,6 +61,42 @@ namespace Sokoban
 	inline Stage LevelTwo()
 	{
 		Stage stage;
+		stage.size = { 7, 10 };
+
+		stage.gridTiles =
+		{
+			1, 1, 1, 1, 1, 1, 1,
+			1, 2, 2, 2, 2, 2, 1,
+			1, 2, 2, 2, 2, 2, 1,
+			1, 1, 2, 2, 2, 1, 1,
+			0, 0, 1, 2, 2, 2, 1,
+			0, 0, 1, 2, 2, 1, 1,
+			0, 1, 1, 2, 2, 2, 1,
+			0, 1, 2, 2, 2, 1, 1,
+			0, 1, 2, 2, 2, 2, 1,
+			0, 1, 1, 1, 1, 1, 1,
+		};
+
+		stage.goalPosList =
+		{
+			{ 1, 1 },
+			{ 3, 2 },
+			{ 3, 6 }
+		};
+		stage.cratePosList =
+		{
+			{ 3, 3 },
+			{ 3, 4 },
+			{ 4, 7 }
+		};
+		stage.playerPos = { 4, 5 };
+
+		return stage;
+	}
+
+	inline Stage LevelThree()
+	{
+		Stage stage;
 		stage.size = { 7, 11 };
 
 		stage.gridTiles =
@@ -101,42 +136,6 @@ namespace Sokoban
 		};
 		stage.playerPos = { 3, 5 };
 
-		return stage;
-	}
-
-	inline Stage LevelThree()
-	{
-		Stage stage;
-		stage.size = { 7, 10 };
-		
-		stage.gridTiles =
-		{
-			1, 1, 1, 1, 1, 1, 1,
-			1, 2, 2, 2, 2, 2, 1,
-			1, 2, 2, 2, 2, 2, 1,
-			1, 1, 2, 2, 2, 1, 1,
-			0, 0, 1, 2, 2, 2, 1,
-			0, 0, 1, 2, 2, 1, 1,
-			0, 1, 1, 2, 2, 2, 1,
-			0, 1, 2, 2, 2, 1, 1,
-			0, 1, 2, 2, 2, 2, 1,
-			0, 1, 1, 1, 1, 1, 1,
-		};
-		
-		stage.goalPosList =
-		{
-			{ 1, 1 },
-			{ 3, 2 },
-			{ 3, 6 }
-		}; 
-		stage.cratePosList =
-		{
-			{ 3, 3 },
-			{ 3, 4 },
-			{ 4, 7 }
-		};
-		stage.playerPos = { 4, 5 };
-	
 		return stage;
 	}
 
