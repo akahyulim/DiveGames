@@ -87,10 +87,28 @@ namespace Dive
 		// 이건 여기에서 구성한 후
 		// bindGlobals()에서 바인딩 해야 한다.
 		FrameData data = {};
-		data.viewProj = viewProj;
+		XMStoreFloat4x4(&data.viewProj, XMMatrixTranspose(viewProj));
 		m_cbFrame->Update(m_graphics, data);
 
 		// 현재 Set/Clear RenderTarget이 없다.
+		m_graphics->BeginRenderPass(m_pass);
+
+		bindGlobals();
+		startBatch();
+	}
+
+	void Renderer2D::BeginScene(const Camera2D& camera)
+	{
+		using namespace DirectX;
+
+		FrameData data{};
+		const XMFLOAT4X4 viewProj = camera.GetViewProjectionMatrix();
+		const XMMATRIX vp = XMLoadFloat4x4(&viewProj);
+		XMStoreFloat4x4(&data.viewProj, XMMatrixTranspose(vp));
+
+		// m_cbFrame->Update() 안에서 또 Transpose 하지 않는다는 전제
+		m_cbFrame->Update(m_graphics, data);
+
 		m_graphics->BeginRenderPass(m_pass);
 
 		bindGlobals();

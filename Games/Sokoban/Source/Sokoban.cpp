@@ -86,6 +86,7 @@ namespace Sokoban
 
 		m_window->GetResizedEvent().AddMember(&Dive::Graphics::ResizeBackbuffer, *m_graphics);
 		m_window->GetResizedEvent().AddMember(&Dive::Renderer2D::OnResize, *m_renderer);
+		m_window->GetResizedEvent().AddMember(&Sokoban::OnResize, *this);
 		m_window->GetWindowEvent().Add([&](const Dive::WindowEventData& data) { OnWindowEvent(data); });
 
 		DV_LOG(Sokoban, info, "Sokoban Application Setup Completed");
@@ -95,12 +96,11 @@ namespace Sokoban
 
 	bool Sokoban::Start()
 	{
-		m_camera.SetOrthographic((float)DEFAULT_WIDTH, (float)DEFAULT_HEIGHT, 0.1f, 100.0f);
-		m_camera.LookAt({ 0.0f, 0.0f, -10.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f });
+		m_camera2D.SetViewportSize(static_cast<float>(DEFAULT_WIDTH), static_cast<float>(DEFAULT_HEIGHT));
+		m_camera2D.SetZoom(0.75f);
 
 		GameContext context;
 		context.game = this;
-		context.camera = &m_camera;
 		context.window = m_window.get();
 		context.renderer = m_renderer.get();
 		context.input = m_input.get();
@@ -184,25 +184,14 @@ namespace Sokoban
 			m_timer->Tick();
 			m_input->Update();
 
-			auto deltaTime = m_timer->GetDeltaTime();
+			auto dt = m_timer->GetDeltaTime();
 
-			ProcessSceneChange(deltaTime);
+			ProcessSceneChange(dt);
 
-			if (m_currentScene) m_currentScene->Update(deltaTime);
+			if (m_currentScene) m_currentScene->Update(dt);
 
 			{
-				m_camera.SetOrthographic(
-					(float)m_graphics->GetWidth(),
-					(float)m_graphics->GetHeight(),
-					0.1f, 
-					100.0f
-				);
-				
-				m_renderer->BeginScene(
-					DirectX::XMMatrixTranspose(
-						m_camera.GetViewMatrix() *
-						m_camera.GetProjectionMatrix())
-				);
+				m_renderer->BeginScene(m_camera2D);
 
 				if (m_currentScene) m_currentScene->Render();
 
@@ -235,7 +224,7 @@ namespace Sokoban
 		m_isSceneChangeRequested = true;
 	}
 
-	void Sokoban::ProcessSceneChange(float deltaTime)
+	void Sokoban::ProcessSceneChange(float dt)
 	{
 		if (!m_isSceneChangeRequested)
 			return;
@@ -245,7 +234,6 @@ namespace Sokoban
 
 		GameContext context;
 		context.game = this;
-		context.camera = &m_camera;
 		context.window = m_window.get();
 		context.renderer = m_renderer.get();
 		context.input = m_input.get();
@@ -284,6 +272,16 @@ namespace Sokoban
 
 		m_nextSceneType = eSceneType::None;
 		m_isSceneChangeRequested = false;
+	}
+
+	void Sokoban::OnResize(uint32_t width, uint32_t height)
+	{
+		if (width > 0 && height > 0)
+		{
+			m_camera2D.SetViewportSize(
+				static_cast<float>(width),
+				static_cast<float>(height));
+		}
 	}
 
 	void Sokoban::OnWindowEvent(const Dive::WindowEventData& data)

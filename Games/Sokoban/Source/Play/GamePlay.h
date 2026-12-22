@@ -46,14 +46,11 @@ namespace Sokoban
 		bool GoNextStage();
 		void RestartStage();
 
-		// 매 프레임 게임 진행 갱신
 		void Update(float dt);
 
-		// 조작 및 다이얼로그 상태 제어
 		eMoveResult TryMove(int dx, int dy);
 		bool TryUndo();
 
-		// 씬/UI에서 읽을 상태 스냅샷
 		InfoSnapshot GetInfoSnapshot() const;
 		size_t GetCurrentStageIndex() const { return m_stageLevel; }
 		size_t GetStageCount() const { return m_stages.size(); }
@@ -65,6 +62,9 @@ namespace Sokoban
 		bool IsFinalStage() const;
 		bool IsStageCleared();
 		bool IsGameComplete();
+
+		void SetLimitedMode(bool limit) { m_limitedMode = limit; }
+		bool IsLimitedMode() const { return m_limitedMode; }
 
 	private:
 		void resetStageState(size_t stageIndex);
@@ -85,5 +85,7 @@ namespace Sokoban
 
 		Stage m_currentStage;
 		std::vector<Stage> m_undoStack;
+
+		bool m_limitedMode = true;
 	};
 }

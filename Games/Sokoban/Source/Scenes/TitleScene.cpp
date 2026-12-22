@@ -125,14 +125,14 @@ namespace Sokoban
 					m_gameContext.audio->PlaySfx(m_menuSelectSound);
 					m_gameContext.changeScene(eSceneType::Load);
 				}
-				
+				/*
 				ImGui::SetCursorPosX(startX);
 				if (ImGui::Button("Editor", ImVec2(buttonWidth, buttonHeight)))
 				{
 					m_gameContext.audio->PlaySfx(m_menuSelectSound);
 					m_gameContext.changeScene(eSceneType::Editor);
 				}
-				
+				*/
 				ImGui::SetCursorPosX(startX);
 				if (ImGui::Button("Quit", ImVec2(buttonWidth, buttonHeight)))
 				{

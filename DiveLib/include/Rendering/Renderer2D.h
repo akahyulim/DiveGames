@@ -5,6 +5,7 @@
 #include <array>
 #include <memory>
 #include <wrl/client.h>
+#include "Camera2D.h"
 #include "Graphics/Types.h"
 #include "Graphics/ConstantBuffer.h"
 #include "Graphics/RenderTexture.h"
@@ -20,7 +21,7 @@ namespace Dive
 
 	struct FrameData
 	{
-		DirectX::XMMATRIX viewProj;
+		DirectX::XMFLOAT4X4 viewProj;
 	};
 
 	class Renderer2D
@@ -70,6 +71,7 @@ namespace Dive
 
 		// 카메라가 적당하다.
 		void BeginScene(const DirectX::XMMATRIX& viewProj);
+		void BeginScene(const Camera2D& camera);
 		void EndScene();
 
 		void DrawLine(const DirectX::XMFLOAT2& from, const DirectX::XMFLOAT2& to, const Color& color);

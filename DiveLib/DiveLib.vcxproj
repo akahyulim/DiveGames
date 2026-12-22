@@ -53,6 +53,7 @@
     <ClInclude Include="include\Graphics\Types.h" />
     <ClInclude Include="include\Graphics\VertexBuffer.h" />
     <ClInclude Include="include\Input\Input.h" />
+    <ClInclude Include="include\Rendering\Camera2D.h" />
     <ClInclude Include="include\Rendering\Renderer2D.h" />
     <ClInclude Include="include\Resource\Resource.h" />
     <ClInclude Include="include\UI\ImGuiHelper.h" />
@@ -89,6 +90,7 @@
     <ClCompile Include="src\Graphics\TextureManager.cpp" />
     <ClCompile Include="src\Graphics\VertexBuffer.cpp" />
     <ClCompile Include="src\Input\Input.cpp" />
+    <ClCompile Include="src\Rendering\Camera2D.cpp" />
     <ClCompile Include="src\Rendering\Renderer2D.cpp" />
     <ClCompile Include="src\Resource\Resource.cpp" />
     <ClCompile Include="src\UI\ImGuiHelper.cpp" />

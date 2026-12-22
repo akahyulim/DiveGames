@@ -2,7 +2,7 @@
 #include <memory>
 #include <vector>
 #include <functional>
-#include "Graphics/Camera.h"
+#include "Rendering/Camera2D.h"
 
 namespace Dive
 {
@@ -33,8 +33,6 @@ namespace Sokoban
 	{
 		Sokoban* game = nullptr;
 
-		Camera* camera = nullptr;
-
 		Dive::Window* window = nullptr;
 		Dive::Renderer2D* renderer = nullptr;
 		Dive::Input* input = nullptr;
@@ -59,8 +57,9 @@ namespace Sokoban
 		int Run();
 
 		void ChangeScene(eSceneType type);
-		void ProcessSceneChange(float deltaTime);
+		void ProcessSceneChange(float dt);
 		
+		void OnResize(uint32_t width, uint32_t height);
 		void OnWindowEvent(const Dive::WindowEventData& data);
 
 	private:
@@ -77,6 +76,6 @@ namespace Sokoban
 		eSceneType m_nextSceneType = eSceneType::None;
 		bool m_isSceneChangeRequested = false;
 
-		Camera m_camera;
+		Dive::Camera2D m_camera2D;
 	};
 }

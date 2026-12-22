@@ -7,7 +7,7 @@ namespace Sokoban
 {
 	namespace
 	{
-		constexpr int DEFAULT_UNDO_COUT = 3;
+		constexpr int DEFAULT_UNDO_COUNT = 3;
 	}
 
 	void GamePlay::AddStage(const Stage& stage)
@@ -138,8 +138,12 @@ namespace Sokoban
 
 		m_currentStage = m_undoStack.back();
 		m_undoStack.pop_back();
-		--m_undoCount;
-		--m_moveCount;
+
+		if(IsLimitedMode())
+			--m_undoCount;
+
+		if(m_moveCount > 0)
+			--m_moveCount;
 
 		return true;
 	}
@@ -216,6 +220,6 @@ namespace Sokoban
 
 		m_moveCount = 0;
 		m_elapsedTime = 0.0f;
-		m_undoCount = DEFAULT_UNDO_COUT;
+		m_undoCount = DEFAULT_UNDO_COUNT;
 	}
 }

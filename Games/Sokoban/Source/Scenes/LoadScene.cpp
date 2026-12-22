@@ -2,6 +2,7 @@
 #include "Core/Window.h"
 #include "UI/ImGuiManager.h"
 #include "Rendering/Renderer2D.h"
+#include "Input/Input.h"
 #include <imgui.h>
 #include <filesystem>
 
@@ -16,7 +17,41 @@ namespace Sokoban
 
 	bool LoadScene::Initialize()
 	{
-		// 리소스 로드
+		if (!m_gameRenderer.Initialize(m_gameContext.renderer))
+			return false;
+
+		// 스프라이트 변경
+		{
+			const std::filesystem::path dir = "Assets/Textures/kenney_sokoban-pack/";
+
+			m_gameRenderer.LoadStageSprite(eSpriteType::Wall, dir / "Blocks/block_03.png");
+			m_gameRenderer.LoadStageSprite(eSpriteType::Path, dir / "Ground/ground_05.png");
+			m_gameRenderer.LoadStageSprite(eSpriteType::Goal, dir / "Crates/crate_28.png");
+			m_gameRenderer.LoadStageSprite(eSpriteType::ActivatedGoal, dir / "Environment/environment_06.png");
+			m_gameRenderer.LoadStageSprite(eSpriteType::Crate, dir / "Crates/crate_23.png");
+		}
+
+		// 스테이지 등록
+		{
+			//m_player.SetAudio(m_gameContext.audio);
+
+			m_gamePlay.AddStage(LevelOne());
+			m_gamePlay.AddStage(LevelTwo());
+			m_gamePlay.AddStage(LevelThree());
+			m_gamePlay.AddStage(LevelFour());
+			m_gamePlay.AddStage(LevelFive());
+			m_gamePlay.AddStage(LevelSix());
+			m_gamePlay.AddStage(LevelSeven());
+			m_gamePlay.AddStage(LevelEight());
+			m_gamePlay.AddStage(LevelNine());
+			m_gamePlay.AddStage(LevelTen());
+			m_gamePlay.AddStage(LevelEleven());
+			m_gamePlay.AddStage(LevelTwelve());
+			m_gamePlay.AddStage(LevelThirteen());
+
+			// Undo 무제한 모드
+			m_gamePlay.SetLimitedMode(false);
+		}
 
 		return true;
 	}
@@ -25,79 +60,174 @@ namespace Sokoban
 	{
 	}
 
-	void LoadScene::Update(float deltaTime)
+	void LoadScene::Update(float dt)
 	{
+		auto* input = m_gameContext.input;
+		if (input == nullptr)
+			return;
+
+		m_gamePlay.Update(dt);
+
+		auto tryMoveDir = [&](int dx, int dy, ePlayerAnimDir dir)
+			{
+				if (m_gamePlay.TryMove(dx, dy) != eMoveResult::Blocked)
+					m_gameRenderer.BeginPlayerMove(dir);
+				else
+					m_gameRenderer.SetPlayerDir(dir);
+			};
+
+		if (input->KeyDown(DIK_R))	m_gamePlay.RestartStage();
+		if (input->KeyDown(DIK_U))	m_gamePlay.TryUndo();
+
+		if (input->KeyDown(DIK_W))		tryMoveDir(0, -1, ePlayerAnimDir::Up);
+		else if (input->KeyDown(DIK_S))	tryMoveDir(0, 1, ePlayerAnimDir::Down);
+		else if (input->KeyDown(DIK_A))	tryMoveDir(-1, 0, ePlayerAnimDir::Left);
+		else if (input->KeyDown(DIK_D))	tryMoveDir(1, 0, ePlayerAnimDir::Right);
+
+		m_gameRenderer.Update(dt);
 	}
 
 	void LoadScene::Render()
 	{
-	
+		const Stage& stage = m_gamePlay.GetCurrentStage();
+		if (stage.size.x <= 0 || stage.size.y <= 0 || stage.gridTiles.empty())
+			return;
+
+		m_gameRenderer.Render(stage);
 	}
 
 	void LoadScene::RenderUI()
 	{
-		const ImGuiViewport* viewport = ImGui::GetMainViewport();
+		ImDrawList* bgDrawList = ImGui::GetBackgroundDrawList();
+		ImGuiIO& io = ImGui::GetIO();
 
-		static ImVec2 lastWorkSize = ImVec2(0, 0);
-		static ImVec2 lastWorkPos = ImVec2(0, 0);
+		auto srv = m_gameContext.renderer->GetShaderResourceView();
+		bgDrawList->AddImage(
+			srv ? srv : nullptr,
+			ImVec2(0.0f, 0.0f),
+			ImVec2(io.DisplaySize.x, io.DisplaySize.y)
+		);
 
-		if (lastWorkSize.x != viewport->WorkSize.x || lastWorkSize.y != viewport->WorkSize.y ||
-			lastWorkPos.x != viewport->WorkPos.x || lastWorkPos.y != viewport->WorkPos.y)
 		{
-			ImGui::SetNextWindowPos(viewport->WorkPos);
-			ImGui::SetNextWindowSize(viewport->WorkSize);
+			auto snapshot = m_gamePlay.GetInfoSnapshot();
 
-			lastWorkSize = viewport->WorkSize;
-			lastWorkPos = viewport->WorkPos;
-		}
+			ImGuiWindowFlags hudFlags =
+				ImGuiWindowFlags_NoDecoration |
+				ImGuiWindowFlags_NoBackground |
+				ImGuiWindowFlags_NoMove |
+				ImGuiWindowFlags_NoInputs |
+				ImGuiWindowFlags_NoSavedSettings |
+				ImGuiWindowFlags_NoFocusOnAppearing |
+				ImGuiWindowFlags_NoNav;
 
-		ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoScrollbar |
-			ImGuiWindowFlags_NoScrollWithMouse |
-			ImGuiWindowFlags_NoTitleBar |
-			ImGuiWindowFlags_NoResize |
-			ImGuiWindowFlags_NoMove |
-			ImGuiWindowFlags_NoBringToFrontOnFocus |
-			ImGuiWindowFlags_NoNavFocus;
+			ImGuiIO& io = ImGui::GetIO();
 
-		// 이렇게 하지 말고 PlayScene처럼 drawlist에 그리기
-		if (ImGui::Begin("SceneView", nullptr, windowFlags))
-		{
-			ImVec2 viewportPos = ImGui::GetCursorScreenPos();
-			ImVec2 viewportSize = ImGui::GetContentRegionAvail();
-
-			auto srv = Dive::TextureManager::Get().GetTextureViewByName("Sample");
-			ImGui::Image((ImTextureID)srv, viewportSize);
-		}
-		ImGui::End();
-
-		/*
-		* ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings
-		* 크기 및 위치 고정
-		*/
-		if (ImGui::Begin("LoadStage"))
-		{
-			ImGui::PushFont(m_gameContext.imgui->GetFont("bold_18"));
-
-			const char* items[] = { "Level One", "Level Two",  "Level Three",  "Level Four",  "Level Five",  "Level Six",  "Level Seven", 
-			"Level Eight", "Level Nine", "Level Ten", "Level Eleven", "Level Twelve", "Level Thirteen"};
-			static int item_current = -1;
-			ImGui::Combo("##Steage Levels", &item_current, items, IM_COUNTOF(items));
-
-			if (ImGui::Button("Back", ImVec2(100, 30)))
+			ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
+			ImGui::SetNextWindowSize(io.DisplaySize);
+			if (ImGui::Begin("HUD", nullptr, hudFlags))
 			{
-				m_gameContext.changeScene(eSceneType::Title);
+				const float screenW = io.DisplaySize.x;
+				const float marginX = 24.0f;
+				const float marginY = 20.0f;
+
+				{
+					ImGui::SetCursorPos(ImVec2(marginX, marginY));
+
+					ImFont* stageFont = (m_gameContext.imgui != nullptr)
+						? m_gameContext.imgui->GetFont("bold_36")
+						: nullptr;
+
+					if (stageFont != nullptr)
+						ImGui::PushFont(stageFont);
+
+					
+					ImGui::Text("R: Retry, U: Undo");
+
+					if (stageFont != nullptr)
+						ImGui::PopFont();
+				}
+			}
+			ImGui::End();
+		}
+
+		{
+			constexpr float panelWidth = 360.0f;
+			const float panelHeight = std::max(120.0f, io.DisplaySize.y);
+
+			ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x, 0.0f), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+			ImGui::SetNextWindowSize(ImVec2(panelWidth, panelHeight), ImGuiCond_Always);
+
+			constexpr ImGuiWindowFlags flags =
+				ImGuiWindowFlags_NoResize |
+				ImGuiWindowFlags_NoMove;
+
+			if (ImGui::Begin("LoadStage", nullptr, flags))
+			{
+				ImGui::PushFont(m_gameContext.imgui->GetFont("bold_18"));
+
+				constexpr int kStageCount = 13;
+				constexpr int kColumns = 4;
+				constexpr float kCellHeight = 44.0f;
+
+				constexpr ImGuiTableFlags tableFlags =
+					ImGuiTableFlags_SizingStretchSame |
+					ImGuiTableFlags_BordersInnerH |
+					ImGuiTableFlags_NoBordersInBodyUntilResize;
+
+				if (ImGui::BeginTable("##StageTable", kColumns, tableFlags))
+				{
+					const int fullRows = kStageCount / kColumns;
+
+					for (int row = 0; row < fullRows; ++row)
+					{
+						ImGui::TableNextRow(ImGuiTableRowFlags_None, kCellHeight);
+						for (int col = 0; col < kColumns; ++col)
+						{
+							const int stageIndex = row * kColumns + col;
+							ImGui::TableSetColumnIndex(col);
+
+							char label[32];
+							std::snprintf(label, sizeof(label), "%d##stage_%d", stageIndex + 1, stageIndex);
+
+							const bool isSelected = (m_selectedStage == stageIndex);
+							if (ImGui::Selectable(label, isSelected, ImGuiSelectableFlags_None, ImVec2(0.0f, kCellHeight)))
+								m_selectedStage = stageIndex;
+						}
+					}
+
+					ImGui::TableNextRow(ImGuiTableRowFlags_None, kCellHeight);
+					ImGui::TableSetColumnIndex(0);
+					{
+						const int stageIndex = 12;
+						const bool isSelected = (m_selectedStage == stageIndex);
+						ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(4.0f, 2.0f));
+						if (ImGui::Selectable("13 (Final)##stage_12", isSelected, ImGuiSelectableFlags_SpanAllColumns, ImVec2(0.0f, kCellHeight)))
+							m_selectedStage = stageIndex;
+						ImGui::PopStyleVar();
+					}
+
+					ImGui::EndTable();
+				}
+
+				ImGui::Spacing();
+				ImGui::Separator();
+				ImGui::Spacing();
+
+				if (ImGui::Button("Back", ImVec2(100, 30)))
+					m_gameContext.changeScene(eSceneType::Title);
+
+				ImGui::SameLine();
+
+				if (ImGui::Button("Play", ImVec2(100, 30)))
+				{
+					m_gamePlay.StartStage(static_cast<size_t>(m_selectedStage));
+					m_gameRenderer.SetPlayerDir(ePlayerAnimDir::Down);
+				}
+
+				ImGui::PopFont();
 			}
 
-			ImGui::SameLine();
-
-			if (ImGui::Button("Play", ImVec2(100, 30)))
-			{
-				// Load Stage
-			}
-
-			ImGui::PopFont();
+			ImGui::End();
 		}
-
-		ImGui::End();
 	}
 }

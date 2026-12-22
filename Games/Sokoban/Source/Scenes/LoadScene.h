@@ -1,6 +1,9 @@
 #pragma once
 #include "Scene.h"
+#include "../Play/GamePlay.h"
+#include "../Play/GameRenderer.h"
 #include "Graphics/TextureManager.h"
+#include "Graphics/SpriteAnimation.h"
 
 namespace Sokoban
 {
@@ -13,11 +16,15 @@ namespace Sokoban
 		bool Initialize() override;
 		void Cleanup() override;
 
-		void Update(float deltaTime) override;
+		void Update(float dt) override;
 
 		void Render() override;
 		void RenderUI() override;
 
-	private:
+	private:	
+		GamePlay m_gamePlay;
+		GameRenderer m_gameRenderer;
+		
+		int m_selectedStage = 0;
 	};
 }

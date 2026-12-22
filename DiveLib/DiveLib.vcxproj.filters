@@ -171,6 +171,9 @@
     <ClInclude Include="include\UI\ImGuiManager.h">
       <Filter>UI</Filter>
     </ClInclude>
+    <ClInclude Include="include\Rendering\Camera2D.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Utilities\StringUtils.cpp">
@@ -271,6 +274,9 @@
     </ClCompile>
     <ClCompile Include="src\UI\ImGuiManager.cpp">
       <Filter>UI</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Rendering\Camera2D.cpp">
+      <Filter>Rendering</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
