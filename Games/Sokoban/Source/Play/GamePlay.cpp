@@ -19,7 +19,7 @@ namespace Sokoban
 	{
 		if (m_stages.empty() || m_stages.size() <= stageIndex)
 		{
-			DV_LOG(Sokoban, err, "Received wrong stage index: {}", stageIndex);
+			DV_LOG(Sokoban, err, "잘못된 스테이지 인덱스 전달: {}", stageIndex);
 			return false;
 		}
 

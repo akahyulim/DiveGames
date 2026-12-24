@@ -5,6 +5,11 @@
 #include "Graphics/TextureManager.h"
 #include "Graphics/SpriteAnimation.h"
 
+namespace Dive
+{
+	class Sound;
+};
+
 namespace Sokoban
 {
 	class LoadScene : public Scene
@@ -26,5 +31,8 @@ namespace Sokoban
 		GameRenderer m_gameRenderer;
 		
 		int m_selectedStage = 0;
+
+		Dive::Sound* m_movedSound = nullptr;
+		Dive::Sound* m_pushedBoxSound = nullptr;
 	};
 }

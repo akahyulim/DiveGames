@@ -39,6 +39,7 @@ namespace Dive
 	{
 		ShaderManager::Get().Initialize2D(graphics);
 		
+		createDepthStencilStates();
 		createRasterizerStates();
 		createBlendStates();
 		createSamplers();
@@ -90,7 +91,6 @@ namespace Dive
 		XMStoreFloat4x4(&data.viewProj, XMMatrixTranspose(viewProj));
 		m_cbFrame->Update(m_graphics, data);
 
-		// 현재 Set/Clear RenderTarget이 없다.
 		m_graphics->BeginRenderPass(m_pass);
 
 		bindGlobals();
@@ -99,17 +99,16 @@ namespace Dive
 
 	void Renderer2D::BeginScene(const Camera2D& camera)
 	{
-		using namespace DirectX;
-
 		FrameData data{};
-		const XMFLOAT4X4 viewProj = camera.GetViewProjectionMatrix();
-		const XMMATRIX vp = XMLoadFloat4x4(&viewProj);
-		XMStoreFloat4x4(&data.viewProj, XMMatrixTranspose(vp));
+		const DirectX::XMFLOAT4X4 viewProj = camera.GetViewProjectionMatrix();
+		const DirectX::XMMATRIX vp = XMLoadFloat4x4(&viewProj);
+		XMStoreFloat4x4(&data.viewProj, DirectX::XMMatrixTranspose(vp));
 
-		// m_cbFrame->Update() 안에서 또 Transpose 하지 않는다는 전제
 		m_cbFrame->Update(m_graphics, data);
 
-		m_graphics->BeginRenderPass(m_pass);
+		//m_graphics->BeginRenderPass(m_pass);
+		m_graphics->SetBackbuffer();
+		m_graphics->ClearBackbuffer();
 
 		bindGlobals();
 		startBatch();
@@ -119,7 +118,7 @@ namespace Dive
 	{
 		flush();
 
-		m_graphics->EndRenderPass();
+		//m_graphics->EndRenderPass();
 	}
 
 	void Renderer2D::DrawLine(const DirectX::XMFLOAT2& from, const DirectX::XMFLOAT2& to, const Color& color)
@@ -319,6 +318,17 @@ namespace Dive
 		}
 
 		m_quadIndexCount += QuadIndexCount;
+	}
+
+	void Renderer2D::createDepthStencilStates()
+	{
+		D3D11_DEPTH_STENCIL_DESC desc{};
+		desc.DepthEnable = FALSE;
+		desc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
+		desc.DepthFunc = D3D11_COMPARISON_ALWAYS;
+		desc.StencilEnable = FALSE;
+
+		m_depthStencilState = m_graphics->CreateDepthStencilState(desc);
 	}
 
 	void Renderer2D::createRasterizerStates()
@@ -602,6 +612,7 @@ namespace Dive
 			};
 			deviceContext->PSSetSamplers(0, static_cast<UINT>(eSamplerState::Count), samplers);
 
+			m_graphics->SetDepthStencilState(m_depthStencilState.Get(), 0);
 			m_graphics->SetBlendState(m_blendStates[static_cast<size_t>(eBlendState::Alpha)].Get());
 
 			called = true;

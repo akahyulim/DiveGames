@@ -1,9 +1,13 @@
 #pragma once
 #include "Scene.h"
+#include "Graphics/TextureManager.h"
 #include "../Play/GamePlay.h"
 #include "../Play/GameRenderer.h"
-#include "Graphics/TextureManager.h"
-#include "Graphics/SpriteAnimation.h"
+
+namespace Dive
+{
+	class Sound;
+}
 
 namespace Sokoban
 {
@@ -36,5 +40,8 @@ namespace Sokoban
 		Dive::TextureHandle m_lifeImage = Dive::INVALID_TEXTURE_HANDLE;
 
 		eDialogType m_dialogType = eDialogType::None;
+
+		Dive::Sound* m_movedSound = nullptr;
+		Dive::Sound* m_pushedBoxSound = nullptr;
 	};
 }

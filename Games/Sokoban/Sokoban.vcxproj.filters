@@ -6,9 +6,6 @@
     <ClCompile Include="Source\Scenes\TitleScene.cpp">
       <Filter>Scenes</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Scenes\EditorScene.cpp">
-      <Filter>Scenes</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Scenes\LoadScene.cpp">
       <Filter>Scenes</Filter>
     </ClCompile>
@@ -28,9 +25,6 @@
       <Filter>Scenes</Filter>
     </ClInclude>
     <ClInclude Include="Source\Scenes\TitleScene.h">
-      <Filter>Scenes</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Scenes\EditorScene.h">
       <Filter>Scenes</Filter>
     </ClInclude>
     <ClInclude Include="Source\Scenes\LoadScene.h">

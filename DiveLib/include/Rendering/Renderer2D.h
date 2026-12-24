@@ -95,6 +95,7 @@ namespace Dive
 		void DrawQuad(const DirectX::XMFLOAT4X4& transform, TextureHandle handle, const DirectX::XMFLOAT2& tiling = { 1.0f, 1.0f }, const Color& tintColor = Color::White);
 
 	private:
+		void createDepthStencilStates();
 		void createRasterizerStates();
 		void createBlendStates();
 		void createSamplers();
@@ -110,7 +111,7 @@ namespace Dive
 	private:
 		Graphics* m_graphics = nullptr;
 
-		std::array<Microsoft::WRL::ComPtr<ID3D11DepthStencilState>, static_cast<size_t>(eDepthStencilState::Count)> m_depthStencilStates;
+		Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_depthStencilState;
 		std::array<Microsoft::WRL::ComPtr<ID3D11RasterizerState>, static_cast<size_t>(eRasterizerState::Count)>m_rasterizerStates;
 		std::array<Microsoft::WRL::ComPtr<ID3D11BlendState>, static_cast<size_t>(eBlendState::Count)> m_blendStates;
 		std::array<Microsoft::WRL::ComPtr<ID3D11SamplerState>, static_cast<size_t>(eSamplerState::Count)> m_samplerStates;

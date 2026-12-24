@@ -21,18 +21,13 @@ namespace Sokoban
 	bool TitleScene::Initialize()
 	{
 		auto texPath = "Assets/Textures/kenney_sokoban-pack/Sample.png";
-		m_hTitle = Dive::TextureManager::Get().LoadTexture(texPath);
-		if (m_hTitle == Dive::INVALID_TEXTURE_HANDLE)
-		{
-			DV_LOG(Sokoban, err, "Failed to load title wallpaper: {}", texPath);
+		m_hTitleImage = Dive::TextureManager::Get().LoadTexture(texPath);
+		if (m_hTitleImage == Dive::INVALID_TEXTURE_HANDLE)
 			return false;
-		}
-
-		m_size = Dive::TextureManager::Get().GetSize(m_hTitle);
+		m_titleImageSize = Dive::TextureManager::Get().GetSize(m_hTitleImage);
 
 		auto bgm = Dive::SoundManager::Get().LoadFromFile("Assets/Sounds/title.wav");
 		m_gameContext.audio->PlayBgm(bgm);
-		//m_menuSelectSound = Dive::SoundManager::Get().LoadFromFile("");
 
 		return true;
 	}
@@ -42,107 +37,82 @@ namespace Sokoban
 		m_gameContext.audio->StopBgm();
 	}
 	
-	void TitleScene::Update(float deltaTime)
+	void TitleScene::Update(float dt)
 	{
 	}
 	
 	void TitleScene::Render()
 	{
 		auto renderer = m_gameContext.renderer;
-		
 		if (renderer == nullptr)
 			return;
 
-		renderer->DrawQuad({ 0.0f, 100.0f }, { (float)m_size.x, (float)m_size.y }, m_hTitle);
+		renderer->DrawQuad(
+			{ 0.0f, 100.0f },
+			{ (float)m_titleImageSize.x, (float)m_titleImageSize.y },
+			m_hTitleImage
+		);
 	}
 	
 	void TitleScene::RenderUI()
 	{
-		{
-			ImGuiIO& io = ImGui::GetIO();
-			auto input = m_gameContext.input;
-
-			io.AddKeyEvent(ImGuiKey_UpArrow, input->KeyDown(DIK_W));
-			io.AddKeyEvent(ImGuiKey_DownArrow, input->KeyDown(DIK_S));
-			io.AddKeyEvent(ImGuiKey_LeftArrow, input->KeyDown(DIK_A));
-			io.AddKeyEvent(ImGuiKey_RightArrow, input->KeyDown(DIK_D));
-			io.AddKeyEvent(ImGuiKey_Enter, input->KeyDown(DIK_F));
-		}
-
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
+		if (viewport == nullptr || viewport->WorkSize.x <= 0.0f || viewport->WorkSize.y <= 0.0f)
+			return;
 
-		static ImVec2 lastWorkSize = ImVec2(0, 0);
-		static ImVec2 lastWorkPos = ImVec2(0, 0);
+		ImGui::SetNextWindowPos(viewport->WorkPos);
+		ImGui::SetNextWindowSize(viewport->WorkSize);
 
-		if (lastWorkSize.x != viewport->WorkSize.x || lastWorkSize.y != viewport->WorkSize.y ||
-			lastWorkPos.x != viewport->WorkPos.x || lastWorkPos.y != viewport->WorkPos.y)
-		{
-			ImGui::SetNextWindowPos(viewport->WorkPos);
-			ImGui::SetNextWindowSize(viewport->WorkSize);
-
-			lastWorkSize = viewport->WorkSize;
-			lastWorkPos = viewport->WorkPos;
-		}
-
-		ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoScrollbar |
-			ImGuiWindowFlags_NoScrollWithMouse |
-			ImGuiWindowFlags_NoTitleBar |
-			ImGuiWindowFlags_NoResize |
+		constexpr ImGuiWindowFlags windowFlags =
+			ImGuiWindowFlags_NoDecoration |
 			ImGuiWindowFlags_NoMove |
-			ImGuiWindowFlags_NoBringToFrontOnFocus;
+			ImGuiWindowFlags_NoBackground |
+			ImGuiWindowFlags_NoSavedSettings |
+			ImGuiWindowFlags_NoScrollWithMouse;
 
 		if (ImGui::Begin("SceneView", nullptr, windowFlags))
 		{
-			ImVec2 viewportPos = ImGui::GetCursorScreenPos();
-			ImVec2 viewportSize = ImGui::GetContentRegionAvail();
+			const ImVec2 viewportSize = ImGui::GetContentRegionAvail();
 
-			auto srv = m_gameContext.renderer->GetShaderResourceView();
-			ImGui::Image((ImTextureID)srv, viewportSize);
+			constexpr float buttonWidth = 202.5f;
+			constexpr float buttonHeight = 39.0f;
+			constexpr float spacingY = 9.0f;
+			constexpr int buttonCount = 3;
+			constexpr float totalHeight = buttonHeight * buttonCount + spacingY * (buttonCount - 1);
 
+			const float startX = (viewportSize.x - buttonWidth) * 0.5f;
+			const float startY = (viewportSize.y - totalHeight) * 0.5f + 300.0f;
+
+			ImFont* titleFont = (m_gameContext.imgui != nullptr)
+				? m_gameContext.imgui->GetFont("bold_36")
+				: nullptr;
+
+			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, spacingY));
+			if (titleFont != nullptr)
+				ImGui::PushFont(titleFont);
+
+			ImGui::SetCursorPos({ startX, startY });
+			if (ImGui::Button("Start", ImVec2(buttonWidth, buttonHeight)))
 			{
-				// 버튼 그룹 위치 계산 (SceneView 콘텐츠 영역 기준)
-				const float buttonWidth = 202.5f;
-				const float buttonHeight = 39.0f;
-				const float spacingY = 9.0f;
-				const float totalHeight = buttonHeight * 4.0f + spacingY * 3.0f;
-
-				const float startX = (viewportSize.x - buttonWidth) * 0.5f;
-				const float startY = (viewportSize.y - totalHeight) * 0.5f + 300.0f;//150.0f;
-
-				ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, spacingY));
-				ImGui::PushFont(m_gameContext.imgui->GetFont("bold_36"));
-
-				ImGui::SetCursorPos({ startX, startY });
-				if (ImGui::Button("Start", ImVec2(buttonWidth, buttonHeight)))
-				{
-					m_gameContext.audio->PlaySfx(m_menuSelectSound);
-					m_gameContext.changeScene(eSceneType::Play);
-				}
-	
-				ImGui::SetCursorPosX(startX);
-				if (ImGui::Button("Load", ImVec2(buttonWidth, buttonHeight)))
-				{
-					m_gameContext.audio->PlaySfx(m_menuSelectSound);
-					m_gameContext.changeScene(eSceneType::Load);
-				}
-				/*
-				ImGui::SetCursorPosX(startX);
-				if (ImGui::Button("Editor", ImVec2(buttonWidth, buttonHeight)))
-				{
-					m_gameContext.audio->PlaySfx(m_menuSelectSound);
-					m_gameContext.changeScene(eSceneType::Editor);
-				}
-				*/
-				ImGui::SetCursorPosX(startX);
-				if (ImGui::Button("Quit", ImVec2(buttonWidth, buttonHeight)))
-				{
-					m_gameContext.audio->PlaySfx(m_menuSelectSound);
-					m_gameContext.window->Close();
-				}
-
-				ImGui::PopFont();
-				ImGui::PopStyleVar();
+				m_gameContext.changeScene(eSceneType::Play);
 			}
+
+			ImGui::SetCursorPosX(startX);
+			if (ImGui::Button("Load", ImVec2(buttonWidth, buttonHeight)))
+			{
+				m_gameContext.changeScene(eSceneType::Load);
+			}
+
+			ImGui::SetCursorPosX(startX);
+			if (ImGui::Button("Quit", ImVec2(buttonWidth, buttonHeight)))
+			{
+				if (m_gameContext.window) 
+					m_gameContext.window->Close();
+			}
+
+			if (titleFont != nullptr)
+				ImGui::PopFont();
+			ImGui::PopStyleVar();
 		}
 
 		ImGui::End();

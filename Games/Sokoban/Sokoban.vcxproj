@@ -142,7 +142,6 @@ if %errorlevel% leq 8 exit 0</Command>
     <ClCompile Include="Source\Scenes\PlayScene.cpp" />
     <ClCompile Include="Source\Sokoban.cpp" />
     <ClCompile Include="Source\main.cpp" />
-    <ClCompile Include="Source\Scenes\EditorScene.cpp" />
     <ClCompile Include="Source\Scenes\TitleScene.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -152,7 +151,6 @@ if %errorlevel% leq 8 exit 0</Command>
     <ClInclude Include="Source\Scenes\LoadScene.h" />
     <ClInclude Include="Source\Scenes\PlayScene.h" />
     <ClInclude Include="Source\Sokoban.h" />
-    <ClInclude Include="Source\Scenes\EditorScene.h" />
     <ClInclude Include="Source\Scenes\Scene.h" />
     <ClInclude Include="Source\Scenes\TitleScene.h" />
   </ItemGroup>

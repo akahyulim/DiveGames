@@ -1,5 +1,6 @@
 #include "PlayScene.h"
 #include "Audio/SoundManager.h"
+#include "Audio/Audio.h"
 #include "Input/Input.h"
 #include "Rendering/Renderer2D.h"
 #include "Utilities/Math.h"
@@ -11,11 +12,7 @@ namespace Sokoban
 	namespace
 	{
 		// 그리드 좌표 (gx, gy)를 화면/월드 좌상단 좌표로 변환
-		DirectX::XMFLOAT2 GridToScreenPos(
-			int gx,
-			int gy,
-			float tileSize,
-			const DirectX::XMFLOAT2& origin) noexcept
+		DirectX::XMFLOAT2 GridToScreenPos(int gx, int gy, float tileSize, const DirectX::XMFLOAT2& origin) noexcept
 		{
 			return DirectX::XMFLOAT2{
 				origin.x + static_cast<float>(gx) * tileSize,
@@ -44,18 +41,17 @@ namespace Sokoban
 		// 추가 리소스 로드
 		{
 			const std::filesystem::path dir = "Assets/Textures/kenney_sokoban-pack/";
-
 			m_lifeImage = Dive::TextureManager::Get().LoadTexture(dir / "playerFace_dark.png");
 
 			auto bgm = Dive::SoundManager::Get().LoadFromFile("Assets/Sounds/bgm.wav");
-			//m_gameContext.audio->PlayBgm(bgm);
-			//m_slideSound = Dive::SoundManager::Get().LoadFromFile("Assets/Sounds/slide.wav");
+			m_gameContext.audio->PlayBgm(bgm);
+			
+			m_movedSound = Dive::SoundManager::Get().LoadFromFile("Assets/Sounds/step.wav");
+			m_pushedBoxSound = Dive::SoundManager::Get().LoadFromFile("Assets/Sounds/move.wav");
 		}
 
 		// 스테이지 등록
 		{
-			//m_player.SetAudio(m_gameContext.audio);
-
 			m_gamePlay.AddStage(LevelOne());
 			m_gamePlay.AddStage(LevelTwo());
 			m_gamePlay.AddStage(LevelThree());
@@ -78,7 +74,6 @@ namespace Sokoban
 
 	void PlayScene::Cleanup()
 	{
-
 	}
 	
 	void PlayScene::Update(float dt)
@@ -100,18 +95,40 @@ namespace Sokoban
 
 		m_gamePlay.Update(dt);
 
-		auto tryMoveDir = [&](int dx, int dy, ePlayerAnimDir dir)
+		auto tryMoveDir = [&](int dx, int dy, ePlayerAnimDir dir) -> eMoveResult
 			{
-				if (m_gamePlay.TryMove(dx, dy) != eMoveResult::Blocked)
+				const eMoveResult result = m_gamePlay.TryMove(dx, dy);
+				if (result != eMoveResult::Blocked)
 					m_gameRenderer.BeginPlayerMove(dir);
 				else
 					m_gameRenderer.SetPlayerDir(dir);
+
+				return result;
 			};
 
-		if (input->KeyDown(DIK_W))         tryMoveDir(0, -1, ePlayerAnimDir::Up);
-		else if (input->KeyDown(DIK_S))  tryMoveDir(0, 1, ePlayerAnimDir::Down);
-		else if (input->KeyDown(DIK_A))  tryMoveDir(-1, 0, ePlayerAnimDir::Left);
-		else if (input->KeyDown(DIK_D)) tryMoveDir(1, 0, ePlayerAnimDir::Right);
+		eMoveResult moveResult = eMoveResult::Blocked;
+
+		if (input->KeyDown(DIK_W))
+			moveResult = tryMoveDir(0, -1, ePlayerAnimDir::Up);
+		else if (input->KeyDown(DIK_S))
+			moveResult = tryMoveDir(0, 1, ePlayerAnimDir::Down);
+		else if (input->KeyDown(DIK_A))
+			moveResult = tryMoveDir(-1, 0, ePlayerAnimDir::Left);
+		else if (input->KeyDown(DIK_D))
+			moveResult = tryMoveDir(1, 0, ePlayerAnimDir::Right);
+
+		switch (moveResult)
+		{
+		case eMoveResult::Moved:
+			m_gameContext.audio->PlaySfx(m_movedSound);
+			break;
+		case eMoveResult::PushedBox:
+			m_gameContext.audio->PlaySfx(m_pushedBoxSound);
+			break;
+		case eMoveResult::Blocked:
+		default:
+			break;
+		}
 
 		if (input->KeyDown(DIK_U))
 			m_gamePlay.TryUndo();
@@ -136,26 +153,6 @@ namespace Sokoban
 
 	void PlayScene::RenderUI()
 	{
-		{
-			ImGuiIO& io = ImGui::GetIO();
-			auto input = m_gameContext.input;
-
-			io.AddKeyEvent(ImGuiKey_UpArrow, input->KeyDown(DIK_W));
-			io.AddKeyEvent(ImGuiKey_DownArrow, input->KeyDown(DIK_S));
-			io.AddKeyEvent(ImGuiKey_LeftArrow, input->KeyDown(DIK_A));
-			io.AddKeyEvent(ImGuiKey_RightArrow, input->KeyDown(DIK_D));
-			io.AddKeyEvent(ImGuiKey_Enter, input->KeyDown(DIK_F));
-		}
-
-		ImDrawList* bgDrawList = ImGui::GetBackgroundDrawList();
-		ImGuiIO& io = ImGui::GetIO();
-		auto srv = m_gameContext.renderer->GetShaderResourceView();
-		bgDrawList->AddImage(
-			srv,
-			ImVec2(0.0f, 0.0f),
-			ImVec2(io.DisplaySize.x, io.DisplaySize.y)
-		);
-		
 		const auto snapshot = m_gamePlay.GetInfoSnapshot();
 		renderHud(snapshot);
 		
@@ -177,7 +174,7 @@ namespace Sokoban
 			break;
 
 		default:
-			assert(false && "Invalid dialog type");
+			assert(false && "잘못된 대화상자 타입");
 			break;
 		}
 	}
@@ -203,8 +200,6 @@ namespace Sokoban
 			const float marginX = 24.0f;
 			const float marginY = 20.0f;
 
-			// 현재 m_gamePlay의 GetXXX 메서드로 값들을 가져오고 있다.
-			// 허나 GamePlay::GetInfoSnapshot()을 사용하는 게 맞는 듯하다.
 			// 1. 좌측 상단: Stage / Moves
 			{
 				ImGui::SetCursorPos(ImVec2(marginX, marginY));
@@ -320,6 +315,7 @@ namespace Sokoban
 			{
 				m_dialogType = eDialogType::None;;
 				m_gamePlay.RestartStage();
+				m_gameRenderer.SetPlayerDir(ePlayerAnimDir::Down);
 			}
 
 			ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);

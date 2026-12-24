@@ -13,7 +13,6 @@
 #include "Scenes/TitleScene.h"
 #include "Scenes/PlayScene.h"
 #include "Scenes/LoadScene.h"
-#include "Scenes/EditorScene.h"
 
 namespace Sokoban
 {
@@ -43,22 +42,15 @@ namespace Sokoban
 	bool Sokoban::Setup()
 	{
 		Dive::LogManager::SetFilename("sokoban.log");
-		DV_LOG(Sokoban, info, "Sokoban Application Setup Started");
+		DV_LOG(Sokoban, info, "Sokoban 셋업 시작");
 
 		m_window = std::make_unique<Dive::Window>(DEFAULT_WIDTH, DEFAULT_HEIGHT, L"SOKOBAN");
-		m_window->Borderless();
 		if (!m_window || !m_window->GetWindowHandle())
-		{
-			DV_LOG(Sokoban, err, "Failed to initialize Window.");
 			return false;
-		}
 
 		m_graphics = std::make_unique<Dive::Graphics>(m_window.get());
 		if (!m_graphics || !m_graphics->IsValid())
-		{
-			DV_LOG(Sokoban, err, "Failed to initialize Graphics.");
 			return false;
-		}
 
 		Dive::TextureManager::Get().Initialize(m_graphics.get());
 
@@ -71,25 +63,19 @@ namespace Sokoban
 		
 		m_audio = std::make_unique<Dive::Audio>();
 		if (!m_audio->Initialize())
-		{
-			DV_LOG(Sokoban, err, "Failed to initialize Audio.");
 			return false;
-		}
-
+	
 		m_timer = std::make_unique<Dive::Timer>();
 
 		if (!m_imgui || !m_renderer || !m_input || !m_timer)
-		{
-			DV_LOG(Sokoban, err, "Failed to initialize subsystems.");
 			return false;
-		}
-
+		
 		m_window->GetResizedEvent().AddMember(&Dive::Graphics::ResizeBackbuffer, *m_graphics);
 		m_window->GetResizedEvent().AddMember(&Dive::Renderer2D::OnResize, *m_renderer);
 		m_window->GetResizedEvent().AddMember(&Sokoban::OnResize, *this);
 		m_window->GetWindowEvent().Add([&](const Dive::WindowEventData& data) { OnWindowEvent(data); });
 
-		DV_LOG(Sokoban, info, "Sokoban Application Setup Completed");
+		DV_LOG(Sokoban, info, "Sokoban 셋업 성공");
 
 		return true;
 	}
@@ -117,7 +103,7 @@ namespace Sokoban
 
 	void Sokoban::Stop()
 	{
-		DV_LOG(Sokoban, info, "Shutting down DiveLib Subsystems...");
+		DV_LOG(Sokoban, info, "서브 시스템 셧다운 시작...");
 
 		if (m_currentScene)
 		{
@@ -155,7 +141,7 @@ namespace Sokoban
 			m_window.reset();
 		}
 
-		DV_LOG(Sokoban, info, "All DiveLib Subsystems Shut Down Successfully.");
+		DV_LOG(Sokoban, info, "서브 시스템 셧다운 성공");
 
 		Dive::LogManager::Shutdown();
 	}
@@ -164,7 +150,7 @@ namespace Sokoban
 	{
 		if (!Setup())
 		{
-			DV_LOG(Sokoban, err, "Aborting Run() due to setup failure.");
+			DV_LOG(Sokoban, err, "초기화 중 오류 발생");
 			HWND hWnd = (m_window && m_window->GetWindowHandle()) ? m_window->GetWindowHandle() : nullptr;
 			ShowFatalMessageBox(hWnd, L"초기화 중 치명적인 오류가 발생하였습니다.");
 
@@ -188,24 +174,24 @@ namespace Sokoban
 
 			ProcessSceneChange(dt);
 
-			if (m_currentScene) m_currentScene->Update(dt);
+			if (m_currentScene) 
+				m_currentScene->Update(dt);
 
 			{
 				m_renderer->BeginScene(m_camera2D);
 
-				if (m_currentScene) m_currentScene->Render();
+				if (m_currentScene) 
+					m_currentScene->Render();
 
 				m_renderer->EndScene();
 			}
-
-			m_graphics->ClearBackbuffer();
-			m_graphics->SetBackbuffer();
 
 			if (m_imgui->IsVisible())
 			{
 				m_imgui->Begin();
 				{
-					if (m_currentScene) m_currentScene->RenderUI();
+					if (m_currentScene) 
+						m_currentScene->RenderUI();
 				}
 				m_imgui->End();
 			}
@@ -252,11 +238,8 @@ namespace Sokoban
 		case eSceneType::Load:
 			m_currentScene = std::make_unique<LoadScene>(context);
 			break;
-		case eSceneType::Editor:
-			m_currentScene = std::make_unique<EditorScene>(context);
-			break;
 		default:
-			DV_LOG(Sokoban, err, "Invalid scene type: {}", static_cast<int>(m_nextSceneType));
+			DV_LOG(Sokoban, err, "잘못된 씬 타입: {}", static_cast<int>(m_nextSceneType));
 			m_nextSceneType = eSceneType::None;
 			m_isSceneChangeRequested = false;
 			return;
@@ -264,7 +247,7 @@ namespace Sokoban
 
 		if (!m_currentScene->Initialize())
 		{
-			DV_LOG(Sokoban, err, "Failed to initialize scene.");
+			DV_LOG(Sokoban, err, "씬 초기화 실패");
 			m_nextSceneType = eSceneType::None;
 			m_isSceneChangeRequested = false;
 			return;
