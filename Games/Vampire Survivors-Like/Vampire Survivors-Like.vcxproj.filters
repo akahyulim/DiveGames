@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="Source\main.cpp" />
+    <ClCompile Include="Source\Application.cpp" />
+    <ClCompile Include="Source\PlayScene.cpp" />
+    <ClCompile Include="Source\GamePlay.cpp" />
+    <ClCompile Include="Source\GameRenderer.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Application.h" />
+    <ClInclude Include="Source\PlayScene.h" />
+    <ClInclude Include="Source\GamePlay.h" />
+    <ClInclude Include="Source\GameRenderer.h" />
+    <ClInclude Include="Source\RenderView.h" />
+  </ItemGroup>
+</Project>
