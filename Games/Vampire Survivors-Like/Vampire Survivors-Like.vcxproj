@@ -136,18 +136,18 @@ if %errorlevel% leq 8 exit 0</Command>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="Source\Application.cpp" />
-    <ClCompile Include="Source\GamePlay.cpp" />
-    <ClCompile Include="Source\GameRenderer.cpp" />
+    <ClCompile Include="Source\App\Application.cpp" />
+    <ClCompile Include="Source\Game\GamePlay.cpp" />
     <ClCompile Include="Source\main.cpp" />
-    <ClCompile Include="Source\PlayScene.cpp" />
+    <ClCompile Include="Source\Render\GameRenderer.cpp" />
+    <ClCompile Include="Source\Scene\PlayScene.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Source\Application.h" />
-    <ClInclude Include="Source\GamePlay.h" />
-    <ClInclude Include="Source\GameRenderer.h" />
-    <ClInclude Include="Source\PlayScene.h" />
-    <ClInclude Include="Source\RenderView.h" />
+    <ClInclude Include="Source\App\Application.h" />
+    <ClInclude Include="Source\Game\GamePlay.h" />
+    <ClInclude Include="Source\Render\GameRenderer.h" />
+    <ClInclude Include="Source\Render\RenderView.h" />
+    <ClInclude Include="Source\Scene\PlayScene.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

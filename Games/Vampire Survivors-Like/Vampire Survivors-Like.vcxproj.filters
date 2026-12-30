@@ -2,16 +2,48 @@
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <ClCompile Include="Source\main.cpp" />
-    <ClCompile Include="Source\Application.cpp" />
-    <ClCompile Include="Source\PlayScene.cpp" />
-    <ClCompile Include="Source\GamePlay.cpp" />
-    <ClCompile Include="Source\GameRenderer.cpp" />
+    <ClCompile Include="Source\App\Application.cpp">
+      <Filter>App</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Scene\PlayScene.cpp">
+      <Filter>Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Game\GamePlay.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Render\GameRenderer.cpp">
+      <Filter>Render</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Source\Application.h" />
-    <ClInclude Include="Source\PlayScene.h" />
-    <ClInclude Include="Source\GamePlay.h" />
-    <ClInclude Include="Source\GameRenderer.h" />
-    <ClInclude Include="Source\RenderView.h" />
+    <Filter Include="App">
+      <UniqueIdentifier>{02af7c2b-0b66-4775-b6e1-2f10401ba10c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Scene">
+      <UniqueIdentifier>{d21bfc03-d761-446d-81a3-f7d31db73154}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game">
+      <UniqueIdentifier>{21ed6062-193c-4630-ae02-18fc85771e1e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Render">
+      <UniqueIdentifier>{73adf1db-ec7f-4d83-9f4b-0637a274b8b3}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\App\Application.h">
+      <Filter>App</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Scene\PlayScene.h">
+      <Filter>Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Game\GamePlay.h">
+      <Filter>Game</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Render\GameRenderer.h">
+      <Filter>Render</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Render\RenderView.h">
+      <Filter>Render</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

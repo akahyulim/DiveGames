@@ -1,4 +1,6 @@
 #include "Application.h"
+#include "../Scene/PlayScene.h"
+
 #include "Core/Window.h"
 #include "Core/LogManager.h"
 #include "Graphics/Graphics.h"
@@ -8,7 +10,6 @@
 #include "Audio/Audio.h"
 #include "UI/ImGuiManager.h"
 #include "Utilities/Timer.h"
-#include "PlayScene.h"
 
 namespace Vsl
 {
@@ -197,12 +198,15 @@ namespace Vsl
 
 	void Application::OnResize(uint32_t width, uint32_t height)
 	{
-		if (width > 0 && height > 0)
-		{
-			m_camera.SetViewportSize(
-				static_cast<float>(width),
-				static_cast<float>(height));
-		}
+		if (width == 0 || height == 0)
+			return;
+
+		const float w = static_cast<float>(width);
+		const float h = static_cast<float>(height);
+
+		m_camera.SetViewportSize(w, h);
+		if (m_playScene)
+			m_playScene->OnResize(w, h);
 	}
 
 	void Application::OnWindowEvent(const Dive::WindowEventData& data)

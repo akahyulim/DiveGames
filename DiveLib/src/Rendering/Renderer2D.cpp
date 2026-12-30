@@ -7,6 +7,7 @@
 #include "Graphics/ShaderManager.h"
 #include "Graphics/Shader.h"
 
+// m_screenRenderTarget, m_pass 정리가 필요해 보인다.
 namespace Dive
 {
 	namespace
@@ -106,7 +107,6 @@ namespace Dive
 
 		m_cbFrame->Update(m_graphics, data);
 
-		//m_graphics->BeginRenderPass(m_pass);
 		m_graphics->SetBackbuffer();
 		m_graphics->ClearBackbuffer();
 
@@ -631,7 +631,7 @@ namespace Dive
 
 	void Renderer2D::flush()
 	{
-		m_graphics->SetViewport(0, 0, m_screenRenderTarget->GetWidth(), m_screenRenderTarget->GetHeight());
+		m_graphics->SetViewport();
 
 		if (m_lineVertexCount)
 		{

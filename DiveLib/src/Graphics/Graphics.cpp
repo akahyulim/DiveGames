@@ -547,6 +547,19 @@ namespace Dive
 		m_deviceContext->RSSetViewports(1, &vp);
 	}
 
+	void Graphics::SetViewport()
+	{
+		D3D11_VIEWPORT vp{};
+		vp.TopLeftX = static_cast<FLOAT>(0.0f);
+		vp.TopLeftY = static_cast<FLOAT>(0.0f);
+		vp.Width = static_cast<FLOAT>(m_width);
+		vp.Height = static_cast<FLOAT>(m_height);
+		vp.MinDepth = 0.0f;
+		vp.MaxDepth = 1.0f;
+
+		m_deviceContext->RSSetViewports(1, &vp);
+	}
+
 	void Graphics::BeginRenderPass(const RenderPassDesc& desc)
 	{
 		std::vector<ID3D11RenderTargetView*> rtvs;

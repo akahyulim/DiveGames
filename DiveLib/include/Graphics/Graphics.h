@@ -82,6 +82,7 @@ namespace Dive
 		void SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height);
 		void SetViewport(const Viewport& vp);
 		void SetViewport(uint32_t width, uint32_t height);
+		void SetViewport();
 
 		void BeginRenderPass(const RenderPassDesc& desc);
 		void EndRenderPass();
