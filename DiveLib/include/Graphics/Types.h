@@ -207,9 +207,11 @@ namespace Dive
 		static const Color Black;
 		static const Color White;
 		static const Color Yellow;
+		static const Color Orange;
 		static const Color Magenta;
 		static const Color Cyan;
 		static const Color Gray;
+		static const Color DarkGray;
 		static const Color MidnightGray;
 		static const Color IndustrialBlue;
 		static const Color ContrastCyan;
@@ -224,9 +226,11 @@ namespace Dive
 	inline const Color Color::Black = Color(0.0f, 0.0f, 0.0f, 1.0f);
 	inline const Color Color::White = Color(1.0f, 1.0f, 1.0f, 1.0f);
 	inline const Color Color::Yellow = Color(1.0f, 1.0f, 0.0f, 1.0f);
+	inline const Color Color::Orange = Color(1.0f, 0.5f, 0.0f, 1.0f);
 	inline const Color Color::Magenta = Color(1.0f, 0.0f, 1.0f, 1.0f);
 	inline const Color Color::Cyan = Color(0.0f, 1.0f, 1.0f, 1.0f);
 	inline const Color Color::Gray = Color(0.5f, 0.5f, 0.5f, 1.0f);
+	inline const Color Color::DarkGray = Color(0.18f, 0.18f, 0.20f, 1.0f);
 	inline const Color Color::MidnightGray = Color(0.15f, 0.16f, 0.18f, 1.0f);		// #26292E
 	inline const Color Color::IndustrialBlue = Color(0.22f, 0.24f, 0.28f, 1.0f);	// #383D47
 	inline const Color Color::ContrastCyan = Color(0.0f, 0.40f, 0.50f, 1.0f);		// #006680

@@ -1,5 +1,7 @@
 #include "GamePlay.h"
 
+#include "Core/LogManager.h"
+
 #include <cmath>
 
 using namespace DirectX;
@@ -59,6 +61,11 @@ namespace Vsl
 		}
 	}
 
+	GamePlay::GamePlay()
+	{
+		initMeleePool(32, 128);
+	}
+
 	void GamePlay::SetMoveInput(const DirectX::XMFLOAT2& dir)
 	{
 		m_moveInput = dir;
@@ -66,18 +73,28 @@ namespace Vsl
 
 	void GamePlay::Update(float dt)
 	{
+		if (dt > 0.0f)
+			m_elapsedTime += dt;
+
 		updatePlayer(dt);
-		m_camPos = m_playerPos;
+		m_camPos = m_player.pos;
+
+		if (m_isGameOver)
+			return;
 
 		updateSpawn(dt);
 		updateEnemies(dt);
+	
 		updateWeapon(dt);
 		updateProjectiles(dt);
 		resolveProjectileEnemyCollisions();
-		updateExpGems(dt);
+		
+		updateMeleeSwings(dt);
+		resolveMeleeEnemyCollisions();
 
-		if (dt > 0.0f)
-			m_elapsedTime += dt;
+		resolvePlayerEnemyCollisions();
+
+		updateExpGems(dt);
 	}
 
 	RenderView GamePlay::GetRenderView() const
@@ -85,9 +102,14 @@ namespace Vsl
 		RenderView view{};
 		view.elapsedTime = static_cast<uint32_t>(m_elapsedTime);
 		view.camPos = m_camPos;
-		view.playerPos = m_playerPos;
-		view.playerRadius = m_playerRadius;
-		view.playerLevel = m_level;
+		view.playerPos = m_player.pos;
+		view.playerRadius = m_player.radius;
+		view.playerLevel = m_player.level;
+		view.playerFlash = (m_player.flashTimer > 0.0f);
+		view.playerInvuln = (m_player.invulnTimer > 0.0f);
+		view.playerHpRatio = (m_player.maxHp > 0.0f)
+			? std::clamp(m_player.hp / m_player.maxHp, 0.0f, 1.0f)
+			: 0.0f;
 
 		m_enemyViewCache.clear();
 		m_enemyViewCache.reserve(m_enemies.size());
@@ -95,10 +117,11 @@ namespace Vsl
 		{
 			if (!enemy.alive)
 				continue;
-
+			
 			EnemyRenderItem item{};
 			item.pos = enemy.pos;
-			item.radius = enemy.radius;
+			item.type = enemy.type;
+			//item.radius = GetEnemyData(enemy.type).radius;
 			item.flash = (enemy.flashTimer > 0.0f);
 			m_enemyViewCache.push_back(item);
 		}
@@ -111,10 +134,34 @@ namespace Vsl
 		{
 			if (!proj.alive)
 				continue;
-			m_projectileViewCache.push_back(ProjectileRenderItem{ proj.pos, proj.radius });
+			//m_projectileViewCache.push_back(ProjectileRenderItem{ proj.pos, proj.radius });
+
+			ProjectileRenderItem item{};
+			item.pos = proj.pos;
+			item.radius = proj.radius;
+			m_projectileViewCache.push_back(item);
 		}
 		view.projectiles = m_projectileViewCache.empty() ? nullptr : m_projectileViewCache.data();
 		view.projectileCount = m_projectileViewCache.size();
+
+		// 근접 스윙 캐시
+		m_meleeSwingViewCache.clear();
+		m_meleeSwingViewCache.reserve(m_meleeSwings.size());
+		for (const MeleeSwing& swing : m_meleeSwings)
+		{
+			if (!swing.alive)
+				continue;
+
+			MeleeSwingRenderItem item{};
+			item.pos = swing.pos;
+			item.halfExtents = swing.halfExtents;
+			item.dir = swing.dir;
+			item.level = swing.level;
+			item.lifeRatio = (swing.maxLife > 0.0f) ? std::clamp(swing.life / swing.maxLife, 0.0f, 1.0f) : 0.0f;
+			m_meleeSwingViewCache.push_back(item);
+		}
+		view.meleeSwings = m_meleeSwingViewCache.empty() ? nullptr : m_meleeSwingViewCache.data();
+		view.meleeSwingCount = m_meleeSwingViewCache.size();
 
 		m_expGemViewCache.clear();
 		m_expGemViewCache.reserve(m_expGems.size());
@@ -138,39 +185,50 @@ namespace Vsl
 
 	void GamePlay::updatePlayer(float dt)
 	{
+		if (m_player.invulnTimer > 0.0f)
+			m_player.invulnTimer = std::max(0.0f, m_player.invulnTimer - dt);
+
+		if (m_player.flashTimer > 0.0f)
+			m_player.flashTimer = std::max(0.0f, m_player.flashTimer - dt);
+
+		if (m_isGameOver)
+			return;
+
 		XMVECTOR input = XMLoadFloat2(&m_moveInput);
 		const float lenSq = XMVectorGetX(XMVector2LengthSq(input));
 		if (lenSq > 0.0001f)
 		{
 			input = XMVector2Normalize(input);
-			XMVECTOR playerPos = XMLoadFloat2(&m_playerPos);
-			playerPos = XMVectorMultiplyAdd(input, XMVectorReplicate(m_moveSpeed * dt), playerPos);
-			XMStoreFloat2(&m_playerPos, playerPos);
+			XMVECTOR playerPos = XMLoadFloat2(&m_player.pos);
+			playerPos = XMVectorMultiplyAdd(input, XMVectorReplicate(m_player.moveSpeed * dt), playerPos);
+			XMStoreFloat2(&m_player.pos, playerPos);
 		}
 	}
-
+	
 	void GamePlay::updateSpawn(float dt)
 	{
+		m_runTime += dt;
 		m_spawnTimer += dt;
-		int spawned = 0;
 
-		while (m_spawnTimer >= m_spawnInterval && spawned < kMaxSpawnsPerFrame)
-		{
-			m_spawnTimer -= m_spawnInterval;
-			spawnEnemyOutsideView();
-			++spawned;
-		}
+		// 시간이 갈수록 스폰 간격이 조금씩 짧아짐 (최소 0.25초)
+		const float interval = std::max(0.25f, 1.1f - m_runTime * 0.015f);
+		if (m_spawnTimer < interval)
+			return;
 
-		// 상한에 걸려 남은 타이머가 계속 누적되는 것 방지
-		if (spawned == kMaxSpawnsPerFrame && m_spawnTimer >= m_spawnInterval)
+		m_spawnTimer -= interval;
+
+		const int burstCount = (m_runTime >= 45.0f) ? 3 : (m_runTime >= 20.0f ? 2 : 1);
+		for (int i = 0; i < burstCount; ++i)
 		{
-			m_spawnTimer = 0.0f;
+			const eEnemyType type = pickEnemyTypeByTime(m_runTime);
+			const DirectX::XMFLOAT2 spawnPos = pickEdgeSpawnPos();
+			if (!spawnEnemy(type, spawnPos))
+				break; // 풀 상한 도달
 		}
 	}
-
 	void GamePlay::updateEnemies(float dt)
 	{
-		const XMVECTOR playerPos = XMLoadFloat2(&m_playerPos);
+		const XMVECTOR playerPos = XMLoadFloat2(&m_player.pos);
 
 		for (auto& enemy : m_enemies)
 		{
@@ -180,6 +238,8 @@ namespace Vsl
 			if (enemy.flashTimer > 0.0f)
 				enemy.flashTimer -= dt;
 
+			const auto& def = GetEnemyData(enemy.type);
+
 			XMVECTOR enemyPos = XMLoadFloat2(&enemy.pos);
 			const XMVECTOR toPlayer = XMVectorSubtract(playerPos, enemyPos);
 			const float lenSq = XMVectorGetX(XMVector2LengthSq(toPlayer));
@@ -187,21 +247,23 @@ namespace Vsl
 			if (lenSq > 0.0001f)
 			{
 				const XMVECTOR dir = XMVector2Normalize(toPlayer);
-				enemyPos = XMVectorMultiplyAdd(dir, XMVectorReplicate(enemy.speed * dt), enemyPos);
+				enemyPos = XMVectorMultiplyAdd(dir, XMVectorReplicate(def.speed * dt), enemyPos);
 				XMStoreFloat2(&enemy.pos, enemyPos);
 			}
 		}
-
+		
 		// 1. 플레이어 - 적 분리 (적만 밀어냄)
 		for (auto& enemy : m_enemies)
 		{
 			if (!enemy.alive)
 				continue;
 
+			const auto& def = GetEnemyData(enemy.type);
+
 			const XMVECTOR enemyPos = XMLoadFloat2(&enemy.pos);
 			const XMVECTOR delta = XMVectorSubtract(enemyPos, playerPos);
 			const float distSq = XMVectorGetX(XMVector2LengthSq(delta));
-			const float minDist = m_playerRadius + enemy.radius;
+			const float minDist = m_player.radius + def.radius;
 
 			if (distSq < minDist * minDist)
 			{
@@ -223,17 +285,21 @@ namespace Vsl
 			if (!a.alive)
 				continue;
 
+			const auto& defA = GetEnemyData(a.type);
+
 			for (std::size_t j = i + 1; j < m_enemies.size(); ++j)
 			{
 				auto& b = m_enemies[j];
 				if (!b.alive)
 					continue;
 
+				const auto& defB = GetEnemyData(a.type);
+
 				const XMVECTOR posA = XMLoadFloat2(&a.pos);
 				const XMVECTOR posB = XMLoadFloat2(&b.pos);
 				const XMVECTOR delta = XMVectorSubtract(posB, posA);
 				const float distSq = XMVectorGetX(XMVector2LengthSq(delta));
-				const float minDist = a.radius + b.radius;
+				const float minDist = defA.radius + defB.radius;
 
 				if (distSq < minDist * minDist)
 				{
@@ -266,7 +332,7 @@ namespace Vsl
 		if (!proj)
 			return;
 
-		const XMVECTOR origin = XMLoadFloat2(&m_playerPos);
+		const XMVECTOR origin = XMLoadFloat2(&m_player.pos);
 		const XMVECTOR targetPos = XMLoadFloat2(&target->pos);
 		const XMVECTOR toTarget = XMVectorSubtract(targetPos, origin);
 		const float lenSq = XMVectorGetX(XMVector2LengthSq(toTarget));
@@ -276,7 +342,7 @@ namespace Vsl
 		const XMVECTOR dir = XMVector2Normalize(toTarget);
 		const XMVECTOR vel = XMVectorScale(dir, m_projectileSpeed);
 
-		proj->pos = m_playerPos;
+		proj->pos = m_player.pos;
 		XMStoreFloat2(&proj->vel, vel);
 		proj->radius = 6.0f;
 		proj->damage = 15.0f;
@@ -311,9 +377,9 @@ namespace Vsl
 
 	void GamePlay::updateExpGems(float dt)
 	{
-		const XMVECTOR playerPos = XMLoadFloat2(&m_playerPos);
-		const float magnetRadiusSq = m_magnetRadius * m_magnetRadius;
-		const float pickupRadius = m_playerRadius + kExpGemRadius;
+		const XMVECTOR playerPos = XMLoadFloat2(&m_player.pos);
+		const float magnetRadiusSq = m_player.magnetRadius * m_player.magnetRadius;
+		const float pickupRadius = m_player.radius + kExpGemRadius;
 		const float pickupRadiusSq = pickupRadius * pickupRadius;
 
 		for (auto& gem : m_expGems)
@@ -335,7 +401,7 @@ namespace Vsl
 			if (distSq <= magnetRadiusSq && distSq > 0.0001f)
 			{
 				const XMVECTOR dir = XMVector2Normalize(toPlayer);
-				const XMVECTOR nextPos = XMVectorMultiplyAdd(dir, XMVectorReplicate(m_magnetSpeed * dt), gemPos);
+				const XMVECTOR nextPos = XMVectorMultiplyAdd(dir, XMVectorReplicate(m_player.magnetSpeed * dt), gemPos);
 				XMStoreFloat2(&gem.pos, nextPos);
 			}
 		}
@@ -343,8 +409,6 @@ namespace Vsl
 
 	void GamePlay::resolveProjectileEnemyCollisions()
 	{
-		//constexpr float kFlashDuration = 0.08f;
-
 		for (auto& proj : m_projectiles)
 		{
 			if (!proj.alive)
@@ -357,9 +421,11 @@ namespace Vsl
 				if (!enemy.alive)
 					continue;
 
+				const auto& def = GetEnemyData(enemy.type);
+
 				const XMVECTOR ePos = XMLoadFloat2(&enemy.pos);
 				const float distSq = XMVectorGetX(XMVector2LengthSq(XMVectorSubtract(pPos, ePos)));
-				const float hitRadius = proj.radius + enemy.radius;
+				const float hitRadius = proj.radius + def.radius;
 
 				if (distSq <= hitRadius * hitRadius)
 				{
@@ -379,9 +445,9 @@ namespace Vsl
 		}
 	}
 
-	const GamePlay::Enemy* GamePlay::findNearestEnemy(float maxRangeSq) const
+	const Enemy* GamePlay::findNearestEnemy(float maxRangeSq) const
 	{
-		const XMVECTOR playerPos = XMLoadFloat2(&m_playerPos);
+		const XMVECTOR playerPos = XMLoadFloat2(&m_player.pos);
 		const Enemy* nearest = nullptr;
 		float bestDistSq = maxRangeSq;
 
@@ -402,27 +468,18 @@ namespace Vsl
 		return nearest;
 	}
 
-	GamePlay::Enemy* GamePlay::acquireEnemySlot()
-	{
-		return AcquirePoolSlot(m_enemies, kMaxEnemies, kEnemyInitialReserve);
-	}
-
-	GamePlay::Projectile* GamePlay::acquireProjectileSlot()
+	Projectile* GamePlay::acquireProjectileSlot()
 	{
 		return AcquirePoolSlot(m_projectiles, kMaxProjectiles, kProjectileInitialReserve);
 	}
 
-	GamePlay::ExpGem* GamePlay::acquireExpGemSlot()
+	ExpGem* GamePlay::acquireExpGemSlot()
 	{
 		return AcquirePoolSlot(m_expGems, kMaxGems, kGemInitialReserve);
 	}
 
-	void GamePlay::spawnEnemyOutsideView()
+	DirectX::XMFLOAT2 GamePlay::pickEdgeSpawnPos() const
 	{
-		Enemy* slot = acquireEnemySlot();
-		if (!slot)
-			return;
-
 		const int edge = std::rand() % 4;
 		DirectX::XMFLOAT2 spawnPos = m_camPos;
 
@@ -447,10 +504,25 @@ namespace Vsl
 			spawnPos.x += halfWidth + kMargin;
 			spawnPos.y += RandRange(-halfHeight - kMargin, halfHeight + kMargin);
 			break;
-		}
 
-		slot->pos = spawnPos;
+		}
+		return spawnPos;
+	}
+
+	bool GamePlay::spawnEnemy(eEnemyType type, const DirectX::XMFLOAT2& pos)
+	{
+		Enemy* slot = AcquirePoolSlot(m_enemies, kMaxEnemies, kEnemyInitialReserve);
+		if (slot == nullptr)
+			return false;
+
+		const auto& def = GetEnemyData(type);
+		slot->type = type;
+		slot->pos = pos;
+		slot->hp = def.maxHp;
+		slot->flashTimer = 0.0f;
 		slot->alive = true;
+
+		return true;
 	}
 
 	void GamePlay::spawnExpGem(const DirectX::XMFLOAT2& pos, float value)
@@ -460,22 +532,262 @@ namespace Vsl
 			return;
 
 		slot->pos = pos;
-		//slot->radius = 6.0f;
 		slot->value = value;
 		slot->alive = true;
 	}
 
 	void GamePlay::addExp(float amount)
 	{
-		m_exp += amount;
-		while (m_exp >= m_nextLevelExp)
+		m_player.exp += amount;
+		while (m_player.exp >= m_player.nextLevelExp)
 		{
-			m_exp -= m_nextLevelExp;
-			++m_level;
-			m_nextLevelExp *= 1.25f;
+			m_player.exp -= m_player.nextLevelExp;
+			++m_player.level;
+			m_player.nextLevelExp *= 1.25f;
 
 			// 1차 성장 체감: 발사 쿨다운 단축
 			m_fireInterval = (m_fireInterval * 0.9f < 0.08f) ? 0.08f : m_fireInterval * 0.9f;
+
+			SetMeleeLevel(m_player.meleeLevel + 1);
 		}
+	}
+
+	eEnemyType GamePlay::pickEnemyTypeByTime(float runTime) const
+	{
+		// 0~15초: Grunt 위주, 15~35초: Runner 섞임, 35초~: Tank 등장
+		float gruntWeight = 0.85f;
+		float runnerWeight = 0.15f;
+		float tankWeight = 0.0f;
+
+		if (runTime >= 35.0f)
+		{
+			gruntWeight = 0.45f;
+			runnerWeight = 0.35f;
+			tankWeight = 0.20f;
+		}
+		else if (runTime >= 15.0f)
+		{
+			gruntWeight = 0.60f;
+			runnerWeight = 0.40f;
+			tankWeight = 0.0f;
+		}
+
+		const float total = gruntWeight + runnerWeight + tankWeight;
+		const float roll = RandRange(0.0f, total); // 기존 랜덤 헬퍼에 맞춰 교체
+
+		if (roll < gruntWeight)
+			return eEnemyType::Grunt;
+		if (roll < gruntWeight + runnerWeight)
+			return eEnemyType::Runner;
+		return eEnemyType::Tank;
+	}
+
+	void GamePlay::initMeleePool(size_t capacity, size_t hitReserve)
+	{
+		m_meleeSwings.resize(capacity);
+		for (auto& swing : m_meleeSwings)
+		{
+			swing.alive = false;
+			swing.hitIndices.reserve(hitReserve);
+		}
+	}
+
+	eMeleeDir GamePlay::oppositeDir(eMeleeDir dir)
+	{
+		switch (dir)
+		{
+		case eMeleeDir::Up:    return eMeleeDir::Down;
+		case eMeleeDir::Down:  return eMeleeDir::Up;
+		case eMeleeDir::Left:  return eMeleeDir::Right;
+		case eMeleeDir::Right: return eMeleeDir::Left;
+		}
+		return eMeleeDir::Right;
+	}
+
+	eMeleeDir GamePlay::pickCardinalDir(const DirectX::XMFLOAT2& from, const DirectX::XMFLOAT2& to)
+	{
+		const float dx = to.x - from.x;
+		const float dy = to.y - from.y;
+
+		if (std::fabs(dy) >= std::fabs(dx))
+			return (dy >= 0.0f) ? eMeleeDir::Up : eMeleeDir::Down;
+		else
+			return (dx >= 0.0f) ? eMeleeDir::Right : eMeleeDir::Left;
+	}
+
+	MeleeSwing* GamePlay::acquireMeleeSwingSlot()
+	{
+		for (auto& swing : m_meleeSwings)
+		{
+			if (!swing.alive)
+				return &swing;
+		}
+		return nullptr;
+	}
+
+	void GamePlay::spawnMeleeSwing(eMeleeDir dir, int level)
+	{
+		MeleeSwing* swing = acquireMeleeSwingSlot();
+		if (!swing)
+			return;
+
+		const int idx = std::clamp(level - 1, 0, static_cast<int>(kMeleeLevelTable.size()) - 1);
+		const MeleeLevelData& data = kMeleeLevelTable[idx];
+
+		const float offsetDist = m_baseMeleeOffset * data.scale;
+		const float longHalf = m_baseMeleeHalfExtents.x * data.scale;
+		const float shortHalf = m_baseMeleeHalfExtents.y * data.scale;
+
+		DirectX::XMFLOAT2 offset{ 0.0f, 0.0f };
+		DirectX::XMFLOAT2 halfExtents{ longHalf, shortHalf };
+
+		switch (dir)
+		{
+		case eMeleeDir::Up:
+			offset = { 0.0f, offsetDist };
+			halfExtents = { shortHalf, longHalf };
+			break;
+		case eMeleeDir::Down:
+			offset = { 0.0f, -offsetDist };
+			halfExtents = { shortHalf, longHalf };
+			break;
+		case eMeleeDir::Left:
+			offset = { -offsetDist, 0.0f };
+			halfExtents = { longHalf, shortHalf };
+			break;
+		case eMeleeDir::Right:
+			offset = { offsetDist, 0.0f };
+			halfExtents = { longHalf, shortHalf };
+			break;
+		}
+
+		swing->pos = { m_player.pos.x + offset.x, m_player.pos.y + offset.y };
+		swing->halfExtents = halfExtents;
+		swing->dir = dir;
+		swing->damage = data.damage;
+		swing->maxLife = data.life;
+		swing->life = data.life;
+		swing->level = idx + 1;
+		swing->hitIndices.clear();
+		swing->alive = true;
+	}
+
+	void GamePlay::updateMeleeSwings(float dt)
+	{
+		const int idx = std::clamp(m_player.meleeLevel - 1, 0, static_cast<int>(kMeleeLevelTable.size()) - 1);
+		const MeleeLevelData& data = kMeleeLevelTable[idx];
+
+		m_meleeCooldown -= dt;
+		if (m_meleeCooldown <= 0.0f)
+		{
+			const float rangeSq = m_meleeRange * m_meleeRange;
+			const Enemy* target = findNearestEnemy(rangeSq);
+			if (target)
+			{
+				const eMeleeDir dir = pickCardinalDir(m_player.pos, target->pos);
+				spawnMeleeSwing(dir, m_player.meleeLevel);
+
+				if (data.swingCount >= 2)
+					spawnMeleeSwing(oppositeDir(dir), m_player.meleeLevel);
+
+				m_meleeCooldown = data.interval;
+			}
+		}
+
+		for (auto& swing : m_meleeSwings)
+		{
+			if (!swing.alive)
+				continue;
+
+			swing.life -= dt;
+			if (swing.life <= 0.0f)
+				swing.alive = false;
+		}
+	}
+
+	bool GamePlay::intersectsAABB(const DirectX::XMFLOAT2& boxPos, const DirectX::XMFLOAT2& halfExtents,
+		const DirectX::XMFLOAT2& circlePos, float circleRadius)
+	{
+		const float closestX = std::clamp(circlePos.x, boxPos.x - halfExtents.x, boxPos.x + halfExtents.x);
+		const float closestY = std::clamp(circlePos.y, boxPos.y - halfExtents.y, boxPos.y + halfExtents.y);
+		const float dx = circlePos.x - closestX;
+		const float dy = circlePos.y - closestY;
+		return (dx * dx + dy * dy) <= (circleRadius * circleRadius);
+	}
+
+	void GamePlay::resolveMeleeEnemyCollisions()
+	{
+		for (auto& swing : m_meleeSwings)
+		{
+			if (!swing.alive)
+				continue;
+
+			for (size_t i = 0; i < m_enemies.size(); ++i)
+			{
+				Enemy& enemy = m_enemies[i];
+				if (!enemy.alive)
+					continue;
+
+				if (std::find(swing.hitIndices.begin(), swing.hitIndices.end(), i) != swing.hitIndices.end())
+					continue;
+
+				const auto& enemyData = GetEnemyData(enemy.type);
+				if (!intersectsAABB(swing.pos, swing.halfExtents, enemy.pos, enemyData.radius))
+					continue;
+
+				swing.hitIndices.push_back(i);
+				enemy.hp -= swing.damage;
+				enemy.flashTimer = 0.08f;
+
+				if (enemy.hp <= 0.0f)
+				{
+					enemy.alive = false;
+					spawnExpGem(enemy.pos, enemyData.expValue);
+				}
+			}
+		}
+	}
+
+	void GamePlay::resolvePlayerEnemyCollisions()
+	{
+		if (m_isGameOver || m_player.invulnTimer > 0.0f)
+			return;
+
+		const XMVECTOR pPos = XMLoadFloat2(&m_player.pos);
+
+		for (const Enemy& enemy : m_enemies)
+		{
+			if (!enemy.alive)
+				continue;
+
+			const auto& enemyData = GetEnemyData(enemy.type); // 프로젝트 아키타입 조회 함수
+			const float hitRadius = m_player.radius + enemyData.radius; // 살짝 관대하게
+
+			const XMVECTOR ePos = XMLoadFloat2(&enemy.pos);
+			const float distSq = XMVectorGetX(XMVector2LengthSq(XMVectorSubtract(pPos, ePos)));
+
+			if (distSq <= hitRadius * hitRadius)
+			{
+				applyPlayerDamage(10.0f,
+					//enemyData.contactDamage, 
+					enemy.pos);
+				break; // 한 번 맞으면 무적 시간 동안 중복 피격 방지
+			}
+		}
+	}
+
+	void GamePlay::applyPlayerDamage(float amount, const DirectX::XMFLOAT2& hitSourcePos)
+	{
+		(void)hitSourcePos; // 추후 넉백 벡터 계산용
+
+		if (m_isGameOver || m_player.invulnTimer > 0.0f)
+			return;
+
+		m_player.hp = std::max(0.0f, m_player.hp - amount);
+		m_player.flashTimer = m_playerFlashDuration;
+		m_player.invulnTimer = m_playerInvulnDuration;
+
+		if (m_player.hp <= 0.0f)
+			m_isGameOver = true;
 	}
 }

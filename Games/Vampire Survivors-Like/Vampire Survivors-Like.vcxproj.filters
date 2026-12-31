@@ -45,5 +45,8 @@
     <ClInclude Include="Source\Render\RenderView.h">
       <Filter>Render</Filter>
     </ClInclude>
+    <ClInclude Include="Source\Game\EnemyDefs.h">
+      <Filter>Game</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

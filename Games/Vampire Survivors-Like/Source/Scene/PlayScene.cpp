@@ -44,9 +44,22 @@ namespace Vsl
 		if (input->KeyPress(DIK_D)) move.x += 1.0f;
 		if (input->KeyPress(DIK_A)) move.x -= 1.0f;
 
+		const bool isMoving = (move.x != 0.0f || move.y != 0.0f);
+		if (isMoving)
+		{
+			if (std::fabs(move.y) >= std::fabs(move.x))
+				m_renderer.BeginPlayerMove(move.y > 0.0f ? ePlayerAnimDir::Up : ePlayerAnimDir::Down);
+			else
+				m_renderer.BeginPlayerMove(move.x > 0.0f ? ePlayerAnimDir::Right : ePlayerAnimDir::Left);
+		}
+		else
+		{
+			m_renderer.StopPlayerMove();
+		}
+
 		m_play.SetMoveInput(move);
 		m_play.Update(dt);
-		//m_renderer.Update(dt);
+		m_renderer.Update(dt);
 	}
 
 	void PlayScene::Render()
